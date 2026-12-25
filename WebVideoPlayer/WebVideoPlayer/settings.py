@@ -74,9 +74,18 @@ OLLAMA_URL = os.environ.get(
     "http://127.0.0.1:11434/api/chat",
 )
 OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5:0.5b")
+
+
+def _default_mcp_python_executable():
+    executable_name = Path(sys.executable).name.lower()
+    if executable_name.startswith("python"):
+        return sys.executable
+    return shutil.which("python3") or sys.executable
+
+
 MCP_PYTHON_EXECUTABLE = os.environ.get(
     "MCP_PYTHON_EXECUTABLE",
-    shutil.which("python3") or sys.executable,
+    _default_mcp_python_executable(),
 )
 MCP_TOOL_CALL_LIMIT = int(os.environ.get("MCP_TOOL_CALL_LIMIT", "30"))
 OLLAMA_MODEL_ROUNDS = int(os.environ.get("OLLAMA_MODEL_ROUNDS", "10"))

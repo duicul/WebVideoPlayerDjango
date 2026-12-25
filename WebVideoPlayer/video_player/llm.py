@@ -170,7 +170,11 @@ async def generate_chat_response(prompt, media_uuid=None, media_type=None):
             server_stderr.flush()
             server_stderr.seek(0)
             stderr = server_stderr.read().strip()
-            detail = stderr[-2000:] if stderr else str(error)
+            exception_detail = str(error)
+            stderr_detail = stderr[-2000:]
+            detail = exception_detail
+            if stderr_detail:
+                detail += "; MCP stderr: " + stderr_detail
             raise LLMError(
                 "MCP server failed to start or initialize: %s" % detail
             ) from error
