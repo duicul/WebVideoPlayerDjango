@@ -7,8 +7,15 @@ import os
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 INTERNAL_HTTP_PORT = os.environ.get("INTERNAL_HTTP_PORT", "8001")
+CSRF_TRUSTED_ORIGINS = os.environ.get("CSRF_TRUSTED_ORIGINS", "")
+MCP_TOOL_CALL_LIMIT = os.environ.get("MCP_TOOL_CALL_LIMIT", "3")
+OLLAMA_MODEL_ROUNDS = os.environ.get("OLLAMA_MODEL_ROUNDS", "10")
 if not INTERNAL_HTTP_PORT.isdigit() or not 1 <= int(INTERNAL_HTTP_PORT) <= 65535:
     raise ValueError("INTERNAL_HTTP_PORT must be a port number")
+if not MCP_TOOL_CALL_LIMIT.isdigit() or int(MCP_TOOL_CALL_LIMIT) < 1:
+    raise ValueError("MCP_TOOL_CALL_LIMIT must be at least 1")
+if not OLLAMA_MODEL_ROUNDS.isdigit() or int(OLLAMA_MODEL_ROUNDS) < 1:
+    raise ValueError("OLLAMA_MODEL_ROUNDS must be at least 1")
 print(BASE_DIR)
 str_out="[uwsgi] \nchdir = "
 str_out+=BASE_DIR
@@ -28,6 +35,10 @@ str_out+="need-app = true\n"
 str_out+="module=WebVideoPlayer.wsgi:application\n"
 str_out+="env = 'DJANGO_SETTINGS_MODULE=WebVideoPlayer.settings' # customize with your settings module \n"
 str_out+="env = 'INTERNAL_HTTP_PORT="+INTERNAL_HTTP_PORT+"' \n"
+if CSRF_TRUSTED_ORIGINS:
+    str_out+="env = 'CSRF_TRUSTED_ORIGINS="+CSRF_TRUSTED_ORIGINS+"' \n"
+str_out+="env = 'MCP_TOOL_CALL_LIMIT="+MCP_TOOL_CALL_LIMIT+"' \n"
+str_out+="env = 'OLLAMA_MODEL_ROUNDS="+OLLAMA_MODEL_ROUNDS+"' \n"
 str_out+="wsgi-file = "+os.path.join(BASE_DIR,'WebVideoPlayer','wsgi.py')+" # customize with the relative path to your wsgi.py file \n"
 
 os.makedirs("/run/uwsgi/app/django", exist_ok=True)

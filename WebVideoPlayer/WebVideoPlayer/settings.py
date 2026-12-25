@@ -27,6 +27,12 @@ DEBUG = False
 
 ALLOWED_HOSTS = ['*']
 
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",")
+    if origin.strip()
+]
+
 INTERNAL_SERVICE_TOKEN = os.environ.get("INTERNAL_SERVICE_TOKEN")
 INTERNAL_HTTP_PORT = os.environ.get("INTERNAL_HTTP_PORT", "8001")
 INTERNAL_DESCRIPTION_URL = os.environ.get(
@@ -42,6 +48,13 @@ OLLAMA_URL = os.environ.get(
     "http://127.0.0.1:11434/api/chat",
 )
 OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5:0.5b")
+MCP_TOOL_CALL_LIMIT = int(os.environ.get("MCP_TOOL_CALL_LIMIT", "30"))
+OLLAMA_MODEL_ROUNDS = int(os.environ.get("OLLAMA_MODEL_ROUNDS", "10"))
+
+if MCP_TOOL_CALL_LIMIT < 1:
+    raise ValueError("MCP_TOOL_CALL_LIMIT must be at least 1")
+if OLLAMA_MODEL_ROUNDS < 1:
+    raise ValueError("OLLAMA_MODEL_ROUNDS must be at least 1")
 
 
 # Application definition

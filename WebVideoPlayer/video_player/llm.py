@@ -70,6 +70,15 @@ def _tool_result_text(result):
     )
 
 
+def _increment_mcp_tool_call_count(count):
+    if count >= settings.MCP_TOOL_CALL_LIMIT:
+        raise LLMError(
+            "MCP tool-call limit reached (%s)"
+            % settings.MCP_TOOL_CALL_LIMIT
+        )
+    return count + 1
+
+
 async def generate_chat_response(prompt, media_uuid=None, media_type=None):
     if not settings.INTERNAL_SERVICE_TOKEN:
         raise LLMError("INTERNAL_SERVICE_TOKEN is not configured")
@@ -107,8 +116,9 @@ async def generate_chat_response(prompt, media_uuid=None, media_type=None):
             await session.initialize()
             tool_list = await session.list_tools()
             ollama_tools = _ollama_tools(tool_list.tools)
+            mcp_tool_call_count = 0
 
-            for _ in range(3):
+            for _ in range(settings.OLLAMA_MODEL_ROUNDS):
                 response = await _ollama_chat(messages, ollama_tools)
                 message = response.get("message", {})
                 tool_calls = message.get("tool_calls", [])
@@ -131,6 +141,9 @@ async def generate_chat_response(prompt, media_uuid=None, media_type=None):
                     ):
                         raise LLMError("Ollama requested an unknown tool")
 
+                    mcp_tool_call_count = _increment_mcp_tool_call_count(
+                        mcp_tool_call_count
+                    )
                     result = await session.call_tool(tool_name, arguments)
                     if result.isError:
                         raise LLMError("MCP description tool returned an error")
@@ -140,4 +153,4 @@ async def generate_chat_response(prompt, media_uuid=None, media_type=None):
                         "content": _tool_result_text(result),
                     })
 
-    raise LLMError("Ollama exceeded the tool-call limit")
+    raise LLMError("Ollama exceeded the model round limit")

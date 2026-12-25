@@ -14,7 +14,16 @@ INTERNAL_DESCRIPTION_URL=http://127.0.0.1:8001/utils/description
 INTERNAL_LIST_ITEMS_URL=http://127.0.0.1:8001/utils/list_items
 OLLAMA_URL=http://127.0.0.1:11434/api/chat
 OLLAMA_MODEL=qwen2.5:0.5b
+MCP_TOOL_CALL_LIMIT=3
+OLLAMA_MODEL_ROUNDS=10
+CSRF_TRUSTED_ORIGINS=https://ipnfofuxpslepnbjo.go.ro:7700
 ```
+
+`CSRF_TRUSTED_ORIGINS` accepts a comma-separated list when the app is exposed
+through multiple HTTPS hostnames or ports.
+
+`MCP_TOOL_CALL_LIMIT` caps the number of individual MCP tool requests per
+Ollama chat response. `OLLAMA_MODEL_ROUNDS` caps model/tool interaction rounds.
 
 The description and list-items endpoints accept the internal token only in the
 `X-Internal-Service-Token` header. The MCP server does not receive or forward

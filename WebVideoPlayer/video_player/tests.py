@@ -1,8 +1,10 @@
 import json
 from unittest.mock import AsyncMock, patch
 
-from django.test import Client, TestCase
+from django.test import Client, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
+
+from video_player.llm import LLMError, _increment_mcp_tool_call_count
 
 
 class ChatViewTests(TestCase):
@@ -75,3 +77,13 @@ class ChatViewTests(TestCase):
         self.assertEqual(response.status_code, 403)
         self.assertEqual(response["Content-Type"], "application/json")
         self.assertIn("CSRF validation failed", response.json()["error"])
+
+
+@override_settings(MCP_TOOL_CALL_LIMIT=2)
+class MCPToolCallLimitTests(SimpleTestCase):
+    def test_tool_call_count_is_limited(self):
+        self.assertEqual(_increment_mcp_tool_call_count(0), 1)
+        self.assertEqual(_increment_mcp_tool_call_count(1), 2)
+
+        with self.assertRaisesRegex(LLMError, "MCP tool-call limit reached"):
+            _increment_mcp_tool_call_count(2)

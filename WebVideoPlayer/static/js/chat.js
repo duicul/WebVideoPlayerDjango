@@ -8,6 +8,7 @@
     var status = document.getElementById("chatStatus");
     var csrfToken = form ? form.querySelector("[name=csrfmiddlewaretoken]") : null;
     var chatCard = form ? form.closest(".chat-card") : null;
+    var maxAssistantResponseLength = 10000;
 
     if (!form || !history || !prompt || !sendButton || !status || !csrfToken || !chatCard) {
         return;
@@ -16,6 +17,19 @@
     function appendMessage(role, message) {
         history.value += "\n\n" + role + ": " + message;
         history.scrollTop = history.scrollHeight;
+    }
+
+    function limitAssistantResponse(response) {
+        var text = String(response || "");
+        if (text.length <= maxAssistantResponseLength) {
+            return text;
+        }
+
+        var truncationNotice = "\n\n[Response truncated to 10,000 characters]";
+        return text.slice(
+            0,
+            maxAssistantResponseLength - truncationNotice.length
+        ) + truncationNotice;
     }
 
     async function postChat(message) {
@@ -37,7 +51,10 @@
         try {
             payload = JSON.parse(rawResponse);
         } catch (parseError) {
-            var responsePreview = rawResponse.trim().slice(0, 120);
+            var responsePreview = rawResponse.trim().slice(
+                0,
+                maxAssistantResponseLength
+            );
             throw new Error(
                 "HTTP " + response.status +
                 " returned a non-JSON response" +
@@ -92,7 +109,10 @@
             if (!result.response.ok) {
                 throw new Error(result.payload.error || "Chat request failed");
             }
-            appendMessage("Assistant", result.payload.response);
+            appendMessage(
+                "Assistant",
+                limitAssistantResponse(result.payload.response)
+            );
             status.textContent = "Ready";
         } catch (error) {
             appendMessage("Assistant", "Error: " + error.message);
