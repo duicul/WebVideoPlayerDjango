@@ -28,13 +28,14 @@ DEBUG = False
 ALLOWED_HOSTS = ['*']
 
 INTERNAL_SERVICE_TOKEN = os.environ.get("INTERNAL_SERVICE_TOKEN")
+INTERNAL_HTTP_PORT = os.environ.get("INTERNAL_HTTP_PORT", "8001")
 INTERNAL_DESCRIPTION_URL = os.environ.get(
     "INTERNAL_DESCRIPTION_URL",
-    "http://127.0.0.1:8000/utils/description",
+    "http://127.0.0.1:%s/utils/description" % INTERNAL_HTTP_PORT,
 )
 INTERNAL_LIST_ITEMS_URL = os.environ.get(
     "INTERNAL_LIST_ITEMS_URL",
-    "http://127.0.0.1:8000/utils/list_items",
+    "http://127.0.0.1:%s/utils/list_items" % INTERNAL_HTTP_PORT,
 )
 OLLAMA_URL = os.environ.get(
     "OLLAMA_URL",
