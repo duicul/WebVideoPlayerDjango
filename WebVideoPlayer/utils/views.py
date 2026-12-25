@@ -4,6 +4,7 @@ from multiprocessing import Process
 import os
 import sys
 
+from django.conf import settings
 from django.core.exceptions import PermissionDenied,RequestAborted
 from django.http import HttpResponse
 from django.http import HttpResponseRedirect
@@ -12,6 +13,7 @@ import psutil
 import zipfile
 import json
 import logging
+import secrets
 import re
 import threading
 import traceback 
@@ -31,6 +33,18 @@ logger = logging.getLogger("django")
 started_scanning = False
 process = None
 # Create your views here.
+
+
+def _is_internal_service_request(request):
+    internal_token = request.headers.get("X-Internal-Service-Token")
+    expected_token = settings.INTERNAL_SERVICE_TOKEN
+    return (
+        expected_token
+        and internal_token
+        and secrets.compare_digest(internal_token, expected_token)
+    )
+
+
 def file_upload_form(request):
     logger.info("utils.file_upload_form "+str(request))
     username=None
@@ -112,11 +126,11 @@ def list_dir(request):
 
 def description(request):
     logger.info("utils.description "+str(request))
-    username=None
-    try:
-        username=request.session['username']
-    except KeyError:
-        raise PermissionDenied()
+    if not _is_internal_service_request(request):
+        try:
+            request.session['username']
+        except KeyError:
+            raise PermissionDenied()
     if request.method == 'GET':
         try:
             uuid=request.GET.get("uuid")
@@ -143,11 +157,11 @@ def description(request):
 
 def list_items(request):
     logger.info("utils.list_items "+str(request))
-    username=None
-    try:
-        username=request.session['username']
-    except KeyError:
-        raise PermissionDenied()
+    if not _is_internal_service_request(request):
+        try:
+            request.session['username']
+        except KeyError:
+            raise PermissionDenied()
     if request.method == 'GET':  
         try:
             uuid=request.GET.get("uuid")

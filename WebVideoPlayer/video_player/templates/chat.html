@@ -51,17 +51,21 @@
         <p>Ask a question and keep the conversation in the history below.</p>
     </header>
 
-    <section class="chat-card" aria-labelledby="chatTitle">
+    <section class="chat-card" aria-labelledby="chatTitle"
+             data-chat-url="{% url 'chat' %}"
+             data-media-uuid="{{ media_uuid|default:'' }}"
+             data-media-type="{{ media_type|default:'' }}">
         <div class="chat-card-header">
             <h2 id="chatTitle">Conversation</h2>
-            <span class="chat-status">Ready</span>
+            <span id="chatStatus" class="chat-status" aria-live="polite">Ready</span>
         </div>
         <label class="visually-hidden" for="chatHistory">Conversation history</label>
         <textarea id="chatHistory" class="chat-history" readonly aria-live="polite">Assistant: Hi! What would you like to discuss?</textarea>
         <form id="chatForm" class="chat-input-form">
+            {% csrf_token %}
             <label class="visually-hidden" for="chatPrompt">Your message</label>
             <input id="chatPrompt" class="form-control chat-input" type="text" maxlength="1000" autocomplete="off" placeholder="Type your message..." required>
-            <button class="btn chat-send-button" type="submit">Send</button>
+            <button id="chatSend" class="btn chat-send-button" type="submit">Send</button>
         </form>
     </section>
 </main>

@@ -27,6 +27,21 @@ DEBUG = False
 
 ALLOWED_HOSTS = ['*']
 
+INTERNAL_SERVICE_TOKEN = os.environ.get("INTERNAL_SERVICE_TOKEN")
+INTERNAL_DESCRIPTION_URL = os.environ.get(
+    "INTERNAL_DESCRIPTION_URL",
+    "http://127.0.0.1:8000/utils/description",
+)
+INTERNAL_LIST_ITEMS_URL = os.environ.get(
+    "INTERNAL_LIST_ITEMS_URL",
+    "http://127.0.0.1:8000/utils/list_items",
+)
+OLLAMA_URL = os.environ.get(
+    "OLLAMA_URL",
+    "http://127.0.0.1:11434/api/chat",
+)
+OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5:0.5b")
+
 
 # Application definition
 

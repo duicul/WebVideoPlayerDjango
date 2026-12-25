@@ -1,3 +1,6 @@
+import json
+from unittest.mock import AsyncMock, patch
+
 from django.test import TestCase
 from django.urls import reverse
 
@@ -19,3 +22,40 @@ class ChatViewTests(TestCase):
         self.assertTemplateUsed(response, "chat.html")
         self.assertContains(response, 'id="chatHistory"')
         self.assertContains(response, 'id="chatPrompt"')
+
+    def test_chat_passes_media_context_from_query_string(self):
+        session = self.client.session
+        session["username"] = "alice"
+        session.save()
+
+        response = self.client.get(
+            reverse("chat") + "?uuid=movie-uuid&type=movie",
+        )
+
+        self.assertContains(response, 'data-media-uuid="movie-uuid"')
+        self.assertContains(response, 'data-media-type="movie"')
+
+    @patch("video_player.views.generate_chat_response", new_callable=AsyncMock)
+    def test_chat_post_returns_ollama_response(self, generate_response):
+        generate_response.return_value = "A local response"
+        session = self.client.session
+        session["username"] = "alice"
+        session.save()
+
+        response = self.client.post(
+            reverse("chat"),
+            data=json.dumps({
+                "prompt": "Tell me about this movie",
+                "media_uuid": "movie-uuid",
+                "media_type": "movie",
+            }),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"response": "A local response"})
+        generate_response.assert_awaited_once_with(
+            "Tell me about this movie",
+            media_uuid="movie-uuid",
+            media_type="movie",
+        )

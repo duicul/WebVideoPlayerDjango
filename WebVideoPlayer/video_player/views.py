@@ -14,7 +14,10 @@ import json
 import logging
 from pathlib import Path
 import traceback 
+from asgiref.sync import async_to_sync
+from django.http import JsonResponse
 from utils.models import Movie_db, Episode_db, Season_db, Show_db, Category_db
+from .llm import LLMError, generate_chat_response
 
 # Get an instance of a logger
 logger = logging.getLogger("django")
@@ -69,7 +72,7 @@ def video(request):
                 #logger.info("movie subs"+str(subs))
                 movie_name=mv_db.name
                 descr = mv_db.descr
-                resp = {"movie_name":movie_name,"abs_path":mv_db.abs_path,"type":type_name,"play_src":play_src,"username":username,"description":descr}
+                resp = {"uuid":uuid,"movie_name":movie_name,"abs_path":mv_db.abs_path,"type":type_name,"play_src":play_src,"username":username,"description":descr}
                 if len(subs)>0:
                     resp["subs"] = subs
                 return render(request,"main.html",resp)
@@ -112,7 +115,7 @@ def video(request):
                     episodes=[episode.getDict() for episode in Episode_db.objects.filter(season=ep_db.season.pk).order_by('name')]
                 except Exception as e:
                     logger.error(str(traceback.format_exc()))"""
-                resp = {"prv_ep_name":prv_ep_name,"movie_title":movie_title,"abs_path":ep_db.abs_path,"prv_ep_uuid":prv_ep_uuid,"nxt_ep_name":nxt_ep_name,"nxt_ep_uuid":nxt_ep_uuid,"type":type_name,"play_src":play_src,"username":username,"subs":subs,"show_name":show_name,"episode_name":episode_name,"season_name":season_name,"season_url":season_url,"season_id":season_id,"description":descr,"episodes":episodes}
+                resp = {"uuid":uuid,"prv_ep_name":prv_ep_name,"movie_title":movie_title,"abs_path":ep_db.abs_path,"prv_ep_uuid":prv_ep_uuid,"nxt_ep_name":nxt_ep_name,"nxt_ep_uuid":nxt_ep_uuid,"type":type_name,"play_src":play_src,"username":username,"subs":subs,"show_name":show_name,"episode_name":episode_name,"season_name":season_name,"season_url":season_url,"season_id":season_id,"description":descr,"episodes":episodes}
                 if len(subs)>0:
                     resp["subs"] = subs
                 return render(request,"main.html",resp)
@@ -203,7 +206,47 @@ def chat(request):
     username = request.session.get("username")
     if username is None:
         return HttpResponseRedirect("/entry_point")
-    return render(request, "chat.html", {"username": username})
+
+    if request.method == "POST":
+        try:
+            payload = json.loads(request.body.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            return JsonResponse({"error": "Invalid JSON request"}, status=400)
+
+        prompt = payload.get("prompt", "").strip()
+        media_uuid = payload.get("media_uuid")
+        media_type = payload.get("media_type")
+        if not prompt:
+            return JsonResponse({"error": "A message is required"}, status=400)
+        if media_type not in (None, "movie", "episode"):
+            return JsonResponse({"error": "Invalid media type"}, status=400)
+
+        try:
+            response = async_to_sync(generate_chat_response)(
+                prompt,
+                media_uuid=media_uuid,
+                media_type=media_type,
+            )
+        except LLMError as error:
+            logger.error("Chat response failed: %s", error)
+            return JsonResponse({"error": str(error)}, status=502)
+
+        return JsonResponse({"response": response})
+
+    media_uuid = request.GET.get("uuid")
+    media_type = request.GET.get("type")
+    if media_type not in ("movie", "episode"):
+        media_uuid = None
+        media_type = None
+    return render(
+        request,
+        "chat.html",
+        {
+            "username": username,
+            "media_uuid": media_uuid,
+            "media_type": media_type,
+        },
+    )
 
 def bday(request):
     return HttpResponse("Happy B-Day !!")

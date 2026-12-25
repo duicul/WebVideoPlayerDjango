@@ -1,5 +1,5 @@
-from django.test import SimpleTestCase
-from unittest.mock import Mock, patch
+from django.test import SimpleTestCase, TestCase, override_settings
+from unittest.mock import MagicMock, Mock, patch
 import json
 import os
 import tempfile
@@ -7,8 +7,102 @@ from io import BytesIO
 from unittest import skipUnless
 from urllib.error import HTTPError
 
+from mcp_description_server import get_media_description, list_media_items
 from utils import path_walker
 from utils import tvmaze
+
+
+@override_settings(INTERNAL_SERVICE_TOKEN="internal-test-token")
+class DescriptionServiceAuthTests(TestCase):
+    def test_internal_token_does_not_require_browser_session(self):
+        response = self.client.get(
+            "/utils/description?uuid=missing&type=movie",
+            HTTP_X_INTERNAL_SERVICE_TOKEN="internal-test-token",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), [])
+
+    def test_description_without_session_or_internal_token_is_denied(self):
+        response = self.client.get(
+            "/utils/description?uuid=missing&type=movie",
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_list_items_with_internal_token_does_not_require_browser_session(self):
+        response = self.client.get(
+            "/utils/list_items?type=movie&category=missing",
+            HTTP_X_INTERNAL_SERVICE_TOKEN="internal-test-token",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), [])
+
+    def test_list_items_without_session_or_internal_token_is_denied(self):
+        response = self.client.get(
+            "/utils/list_items?type=movie&category=missing",
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+
+class MCPDescriptionServerTests(SimpleTestCase):
+    @patch.dict(
+        os.environ,
+        {
+            "INTERNAL_SERVICE_TOKEN": "internal-test-token",
+            "INTERNAL_DESCRIPTION_URL": "http://127.0.0.1:8000/utils/description",
+        },
+    )
+    @patch("mcp_description_server.urlopen")
+    def test_description_request_uses_token_without_browser_cookie(self, urlopen):
+        response = MagicMock()
+        response.read.return_value = json.dumps([
+            {"name": "Movie", "descript_html": "<p>Plot</p>"}
+        ]).encode("utf-8")
+        response.__enter__.return_value = response
+        urlopen.return_value = response
+
+        result = get_media_description("movie-uuid", "movie")
+
+        request = urlopen.call_args.args[0]
+        headers = dict(request.header_items())
+        self.assertEqual(result, {"name": "Movie", "description": "Plot"})
+        self.assertEqual(
+            headers.get("X-internal-service-token"),
+            "internal-test-token",
+        )
+        self.assertNotIn("Cookie", headers)
+
+    @patch.dict(
+        os.environ,
+        {
+            "INTERNAL_SERVICE_TOKEN": "internal-test-token",
+            "INTERNAL_LIST_ITEMS_URL": "http://127.0.0.1:8000/utils/list_items",
+        },
+    )
+    @patch("mcp_description_server.urlopen")
+    def test_list_items_request_uses_token_without_browser_cookie(self, urlopen):
+        response = MagicMock()
+        response.read.return_value = json.dumps([
+            {"parent_folder_name": "Movies", "movies": []}
+        ]).encode("utf-8")
+        response.__enter__.return_value = response
+        urlopen.return_value = response
+
+        result = list_media_items("movie", category="Movies")
+
+        request = urlopen.call_args.args[0]
+        headers = dict(request.header_items())
+        self.assertEqual(result, [
+            {"parent_folder_name": "Movies", "movies": []}
+        ])
+        self.assertEqual(
+            headers.get("X-internal-service-token"),
+            "internal-test-token",
+        )
+        self.assertNotIn("Cookie", headers)
 
 
 class DescriptionCacheTests(SimpleTestCase):
