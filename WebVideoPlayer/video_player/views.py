@@ -8,6 +8,7 @@ from django.http import HttpResponse
 from django.http import HttpResponseRedirect
 from django.shortcuts import render
 from django.urls import reverse
+from django.views.decorators.csrf import csrf_exempt
 from django.views.csrf import csrf_failure as django_csrf_failure
 from django.views.generic import TemplateView
 import psutil
@@ -214,6 +215,7 @@ def index(request):
         else : 
             return HttpResponseRedirect("/entry_point?type=movie")
 
+@csrf_exempt
 def chat(request):
     username = request.session.get("username")
     if username is None:

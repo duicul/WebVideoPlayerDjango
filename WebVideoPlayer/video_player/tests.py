@@ -62,7 +62,9 @@ class ChatViewTests(TestCase):
             media_type="movie",
         )
 
-    def test_chat_csrf_failure_returns_json(self):
+    @patch("video_player.llm.generate_chat_response", new_callable=AsyncMock)
+    def test_chat_post_does_not_require_csrf_token(self, generate_response):
+        generate_response.return_value = "A local response"
         client = Client(enforce_csrf_checks=True)
         session = client.session
         session["username"] = "alice"
@@ -74,9 +76,8 @@ class ChatViewTests(TestCase):
             content_type="application/json",
         )
 
-        self.assertEqual(response.status_code, 403)
-        self.assertEqual(response["Content-Type"], "application/json")
-        self.assertIn("CSRF validation failed", response.json()["error"])
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"response": "A local response"})
 
 
 @override_settings(MCP_TOOL_CALL_LIMIT=2)
