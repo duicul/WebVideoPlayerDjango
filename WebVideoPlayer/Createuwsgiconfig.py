@@ -21,10 +21,10 @@ INTERNAL_SERVICE_TOKEN = load_or_create_runtime_secrets()[
 www_data = pwd.getpwnam("www-data")
 os.chown(SECRET_FILE, www_data.pw_uid, grp.getgrnam("www-data").gr_gid)
 os.chmod(SECRET_FILE, 0o600)
+CSRF_ORIGINS_FILE = ensure_csrf_origins_file()
 os.chown(CSRF_ORIGINS_FILE, www_data.pw_uid, grp.getgrnam("www-data").gr_gid)
 os.chmod(CSRF_ORIGINS_FILE, 0o600)
 CSRF_TRUSTED_ORIGINS = os.environ.get("CSRF_TRUSTED_ORIGINS", "")
-CSRF_ORIGINS_FILE = ensure_csrf_origins_file()
 if CSRF_ORIGINS_FILE.is_file():
     try:
         with CSRF_ORIGINS_FILE.open("r", encoding="utf-8") as origins_file:
