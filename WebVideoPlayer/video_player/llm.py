@@ -2,6 +2,7 @@ import asyncio
 import json
 import os
 import sys
+import tempfile
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -84,6 +85,8 @@ async def generate_chat_response(prompt, media_uuid=None, media_type=None):
         raise LLMError("INTERNAL_SERVICE_TOKEN is not configured")
 
     server_path = Path(settings.BASE_DIR) / "mcp_description_server.py"
+    if not server_path.is_file():
+        raise LLMError("MCP server script does not exist: %s" % server_path)
     server_env = os.environ.copy()
     server_env["INTERNAL_SERVICE_TOKEN"] = settings.INTERNAL_SERVICE_TOKEN
     server_env["INTERNAL_DESCRIPTION_URL"] = settings.INTERNAL_DESCRIPTION_URL
@@ -111,46 +114,66 @@ async def generate_chat_response(prompt, media_uuid=None, media_type=None):
         {"role": "user", "content": prompt},
     ]
 
-    async with stdio_client(server_params) as (read_stream, write_stream):
-        async with ClientSession(read_stream, write_stream) as session:
-            await session.initialize()
-            tool_list = await session.list_tools()
-            ollama_tools = _ollama_tools(tool_list.tools)
-            mcp_tool_call_count = 0
+    with tempfile.TemporaryFile(
+        mode="w+",
+        encoding="utf-8",
+    ) as server_stderr:
+        try:
+            async with stdio_client(
+                server_params,
+                errlog=server_stderr,
+            ) as (read_stream, write_stream):
+                async with ClientSession(read_stream, write_stream) as session:
+                    await session.initialize()
+                    tool_list = await session.list_tools()
+                    ollama_tools = _ollama_tools(tool_list.tools)
+                    mcp_tool_call_count = 0
 
-            for _ in range(settings.OLLAMA_MODEL_ROUNDS):
-                response = await _ollama_chat(messages, ollama_tools)
-                message = response.get("message", {})
-                tool_calls = message.get("tool_calls", [])
-                if not tool_calls:
-                    content = message.get("content", "").strip()
-                    if not content:
-                        raise LLMError("Ollama returned an empty response")
-                    return content
+                    for _ in range(settings.OLLAMA_MODEL_ROUNDS):
+                        response = await _ollama_chat(messages, ollama_tools)
+                        message = response.get("message", {})
+                        tool_calls = message.get("tool_calls", [])
+                        if not tool_calls:
+                            content = message.get("content", "").strip()
+                            if not content:
+                                raise LLMError("Ollama returned an empty response")
+                            return content
 
-                messages.append(message)
-                for tool_call in tool_calls:
-                    function = tool_call.get("function", {})
-                    tool_name = function.get("name")
-                    arguments = function.get("arguments", {})
-                    if isinstance(arguments, str):
-                        arguments = json.loads(arguments)
-                    if tool_name not in (
-                        "get_media_description",
-                        "list_media_items",
-                    ):
-                        raise LLMError("Ollama requested an unknown tool")
+                        messages.append(message)
+                        for tool_call in tool_calls:
+                            function = tool_call.get("function", {})
+                            tool_name = function.get("name")
+                            arguments = function.get("arguments", {})
+                            if isinstance(arguments, str):
+                                arguments = json.loads(arguments)
+                            if tool_name not in (
+                                "get_media_description",
+                                "list_media_items",
+                            ):
+                                raise LLMError("Ollama requested an unknown tool")
 
-                    mcp_tool_call_count = _increment_mcp_tool_call_count(
-                        mcp_tool_call_count
-                    )
-                    result = await session.call_tool(tool_name, arguments)
-                    if result.isError:
-                        raise LLMError("MCP description tool returned an error")
-                    messages.append({
-                        "role": "tool",
-                        "tool_name": tool_name,
-                        "content": _tool_result_text(result),
-                    })
+                            mcp_tool_call_count = _increment_mcp_tool_call_count(
+                                mcp_tool_call_count
+                            )
+                            result = await session.call_tool(tool_name, arguments)
+                            if result.isError:
+                                raise LLMError(
+                                    "MCP description tool returned an error"
+                                )
+                            messages.append({
+                                "role": "tool",
+                                "tool_name": tool_name,
+                                "content": _tool_result_text(result),
+                            })
+        except LLMError:
+            raise
+        except Exception as error:
+            server_stderr.flush()
+            server_stderr.seek(0)
+            stderr = server_stderr.read().strip()
+            detail = stderr[-2000:] if stderr else str(error)
+            raise LLMError(
+                "MCP server failed to start or initialize: %s" % detail
+            ) from error
 
     raise LLMError("Ollama exceeded the model round limit")

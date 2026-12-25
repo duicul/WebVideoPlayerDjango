@@ -3,7 +3,8 @@
 ## Local Ollama chat
 
 The chat page uses a local Ollama model and an internal stdio MCP server. The MCP
-server is not exposed as a browser-accessible endpoint.
+server is spawned automatically by Django and is not exposed as a browser-
+accessible endpoint. Do not start it separately.
 
 Set these environment variables before starting Django:
 
