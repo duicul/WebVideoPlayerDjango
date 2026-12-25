@@ -12,6 +12,8 @@ https://docs.djangoproject.com/en/3.1/ref/settings/
 from pathlib import Path
 import os
 
+from runtime_secrets import load_or_create_runtime_secrets
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 print("BASE_DIR "+str(BASE_DIR))
@@ -19,8 +21,8 @@ print("BASE_DIR "+str(BASE_DIR))
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/3.1/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'm#-i!c((dr051bklq^l2iws+yif3@bw=b%z8ic9%vg3)up2y5s'
+RUNTIME_SECRETS = load_or_create_runtime_secrets()
+SECRET_KEY = RUNTIME_SECRETS["django_secret_key"]
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
@@ -33,7 +35,7 @@ CSRF_TRUSTED_ORIGINS = [
     if origin.strip()
 ]
 
-INTERNAL_SERVICE_TOKEN = os.environ.get("INTERNAL_SERVICE_TOKEN")
+INTERNAL_SERVICE_TOKEN = RUNTIME_SECRETS["internal_service_token"]
 INTERNAL_HTTP_PORT = os.environ.get("INTERNAL_HTTP_PORT", "8001")
 INTERNAL_DESCRIPTION_URL = os.environ.get(
     "INTERNAL_DESCRIPTION_URL",

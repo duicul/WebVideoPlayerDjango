@@ -4,14 +4,26 @@ Created on Oct 27, 2020
 @author: duicul
 '''
 import os
+import grp
+import pwd
+
+from runtime_secrets import SECRET_FILE, load_or_create_runtime_secrets
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 INTERNAL_HTTP_PORT = os.environ.get("INTERNAL_HTTP_PORT", "8001")
+INTERNAL_SERVICE_TOKEN = load_or_create_runtime_secrets()[
+    "internal_service_token"
+]
+www_data = pwd.getpwnam("www-data")
+os.chown(SECRET_FILE, www_data.pw_uid, grp.getgrnam("www-data").gr_gid)
+os.chmod(SECRET_FILE, 0o600)
 CSRF_TRUSTED_ORIGINS = os.environ.get("CSRF_TRUSTED_ORIGINS", "")
 MCP_TOOL_CALL_LIMIT = os.environ.get("MCP_TOOL_CALL_LIMIT", "3")
 OLLAMA_MODEL_ROUNDS = os.environ.get("OLLAMA_MODEL_ROUNDS", "10")
 if not INTERNAL_HTTP_PORT.isdigit() or not 1 <= int(INTERNAL_HTTP_PORT) <= 65535:
     raise ValueError("INTERNAL_HTTP_PORT must be a port number")
+if "'" in INTERNAL_SERVICE_TOKEN or "\n" in INTERNAL_SERVICE_TOKEN:
+    raise ValueError("INTERNAL_SERVICE_TOKEN contains unsupported characters")
 if not MCP_TOOL_CALL_LIMIT.isdigit() or int(MCP_TOOL_CALL_LIMIT) < 1:
     raise ValueError("MCP_TOOL_CALL_LIMIT must be at least 1")
 if not OLLAMA_MODEL_ROUNDS.isdigit() or int(OLLAMA_MODEL_ROUNDS) < 1:
@@ -35,6 +47,7 @@ str_out+="need-app = true\n"
 str_out+="module=WebVideoPlayer.wsgi:application\n"
 str_out+="env = 'DJANGO_SETTINGS_MODULE=WebVideoPlayer.settings' # customize with your settings module \n"
 str_out+="env = 'INTERNAL_HTTP_PORT="+INTERNAL_HTTP_PORT+"' \n"
+str_out+="env = 'INTERNAL_SERVICE_TOKEN="+INTERNAL_SERVICE_TOKEN+"' \n"
 if CSRF_TRUSTED_ORIGINS:
     str_out+="env = 'CSRF_TRUSTED_ORIGINS="+CSRF_TRUSTED_ORIGINS+"' \n"
 str_out+="env = 'MCP_TOOL_CALL_LIMIT="+MCP_TOOL_CALL_LIMIT+"' \n"

@@ -8,7 +8,6 @@ server is not exposed as a browser-accessible endpoint.
 Set these environment variables before starting Django:
 
 ```text
-INTERNAL_SERVICE_TOKEN=<long-random-secret>
 INTERNAL_HTTP_PORT=8001
 INTERNAL_DESCRIPTION_URL=http://127.0.0.1:8001/utils/description
 INTERNAL_LIST_ITEMS_URL=http://127.0.0.1:8001/utils/list_items
@@ -21,6 +20,11 @@ CSRF_TRUSTED_ORIGINS=https://ipnfofuxpslepnbjo.go.ro:7700
 
 `CSRF_TRUSTED_ORIGINS` accepts a comma-separated list when the app is exposed
 through multiple HTTPS hostnames or ports.
+
+`Createuwsgiconfig.py` generates a random `INTERNAL_SERVICE_TOKEN` and embeds
+it in the uWSGI environment. Django's `SECRET_KEY` and the internal token are
+generated once at runtime and stored in `.runtime-secrets.json`, which is
+ignored by Git and secured with owner-only permissions.
 
 `MCP_TOOL_CALL_LIMIT` caps the number of individual MCP tool requests per
 Ollama chat response. `OLLAMA_MODEL_ROUNDS` caps model/tool interaction rounds.
