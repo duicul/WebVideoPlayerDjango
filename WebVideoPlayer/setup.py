@@ -23,7 +23,7 @@ myCmd = 'pip install --break-system-packages webvtt-py'
 os.system(myCmd)
 myCmd = 'pip install --break-system-packages psutil'
 os.system(myCmd)
-myCmd = 'pip install --break-system-packages "mcp>=1.0,<2"'
+myCmd = 'python3 -m pip install --break-system-packages "mcp>=1.0,<2"'
 os.system(myCmd)
 myCmd = 'chmod a+w .'
 os.system(myCmd)

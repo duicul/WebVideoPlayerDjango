@@ -225,7 +225,7 @@ def chat(request):
         try:
             from .llm import LLMError, generate_chat_response
         except ImportError as error:
-            logger.error("Chat dependencies unavailable: %s", error)
+            logger.exception("Chat dependencies unavailable")
             return JsonResponse(
                 {"error": "Chat dependencies are unavailable"},
                 status=503,
