@@ -1,7 +1,7 @@
 import json
 from unittest.mock import AsyncMock, patch
 
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 
 
@@ -59,3 +59,19 @@ class ChatViewTests(TestCase):
             media_uuid="movie-uuid",
             media_type="movie",
         )
+
+    def test_chat_csrf_failure_returns_json(self):
+        client = Client(enforce_csrf_checks=True)
+        session = client.session
+        session["username"] = "alice"
+        session.save()
+
+        response = client.post(
+            reverse("chat"),
+            data=json.dumps({"prompt": "Hello"}),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response["Content-Type"], "application/json")
+        self.assertIn("CSRF validation failed", response.json()["error"])

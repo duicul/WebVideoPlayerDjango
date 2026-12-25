@@ -7,6 +7,8 @@ from django.http import HttpResponse
 from django.http import HttpResponse
 from django.http import HttpResponseRedirect
 from django.shortcuts import render
+from django.urls import reverse
+from django.views.csrf import csrf_failure as django_csrf_failure
 from django.views.generic import TemplateView
 import psutil
 
@@ -23,6 +25,17 @@ logger = logging.getLogger("django")
 BASE_DIR = Path(__file__).resolve().parent.parent
 #import video_player_utils
 # Create your views here.
+
+
+def csrf_failure(request, reason="", template_name="403_csrf.html"):
+    if request.path == reverse("chat"):
+        return JsonResponse(
+            {"error": "CSRF validation failed. Reload the chat page and try again."},
+            status=403,
+        )
+    return django_csrf_failure(request, reason, template_name)
+
+
 def video(request):
     logger.info("video_player.video "+str(request))
     if 'processID' in request.session.keys():

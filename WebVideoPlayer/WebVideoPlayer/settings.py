@@ -67,6 +67,8 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
+CSRF_FAILURE_VIEW = "video_player.views.csrf_failure"
+
 ROOT_URLCONF = 'WebVideoPlayer.urls'
 
 TEMPLATES = [
