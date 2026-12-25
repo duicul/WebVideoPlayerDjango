@@ -17,7 +17,6 @@ import traceback
 from asgiref.sync import async_to_sync
 from django.http import JsonResponse
 from utils.models import Movie_db, Episode_db, Season_db, Show_db, Category_db
-from .llm import LLMError, generate_chat_response
 
 # Get an instance of a logger
 logger = logging.getLogger("django")
@@ -208,6 +207,15 @@ def chat(request):
         return HttpResponseRedirect("/entry_point")
 
     if request.method == "POST":
+        try:
+            from .llm import LLMError, generate_chat_response
+        except ImportError as error:
+            logger.error("Chat dependencies unavailable: %s", error)
+            return JsonResponse(
+                {"error": "Chat dependencies are unavailable"},
+                status=503,
+            )
+
         try:
             payload = json.loads(request.body.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError):

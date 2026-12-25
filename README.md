@@ -27,3 +27,11 @@ ollama pull qwen2.5:0.5b
 The Django process and Ollama run on the same Raspberry Pi, so both use
 localhost. The private HTTP socket on port 8001 is only for MCP calls and is
 not exposed through nginx.
+
+The native uWSGI configuration uses one worker to keep memory available for
+Ollama. After changing the configuration, regenerate and restart it:
+
+```bash
+sudo INTERNAL_HTTP_PORT=8001 python3 Createuwsgiconfig.py
+sudo systemctl restart nginx
+```

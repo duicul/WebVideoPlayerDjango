@@ -35,7 +35,7 @@ class ChatViewTests(TestCase):
         self.assertContains(response, 'data-media-uuid="movie-uuid"')
         self.assertContains(response, 'data-media-type="movie"')
 
-    @patch("video_player.views.generate_chat_response", new_callable=AsyncMock)
+    @patch("video_player.llm.generate_chat_response", new_callable=AsyncMock)
     def test_chat_post_returns_ollama_response(self, generate_response):
         generate_response.return_value = "A local response"
         session = self.client.session
