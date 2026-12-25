@@ -174,7 +174,8 @@ async def generate_chat_response(prompt, media_uuid=None, media_type=None):
                             result = await session.call_tool(tool_name, arguments)
                             if result.isError:
                                 raise LLMError(
-                                    "MCP description tool returned an error"
+                                    "MCP tool %s returned an error: %s"
+                                    % (tool_name, _tool_result_text(result))
                                 )
                             messages.append({
                                 "role": "tool",
