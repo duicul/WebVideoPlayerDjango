@@ -1,7 +1,6 @@
 import asyncio
 import json
 import os
-import sys
 import tempfile
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -92,7 +91,7 @@ async def generate_chat_response(prompt, media_uuid=None, media_type=None):
     server_env["INTERNAL_DESCRIPTION_URL"] = settings.INTERNAL_DESCRIPTION_URL
     server_env["INTERNAL_LIST_ITEMS_URL"] = settings.INTERNAL_LIST_ITEMS_URL
     server_params = StdioServerParameters(
-        command=sys.executable,
+        command=settings.MCP_PYTHON_EXECUTABLE,
         args=[str(server_path)],
         env=server_env,
     )

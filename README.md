@@ -56,3 +56,7 @@ Ollama. After changing the configuration, regenerate and restart it:
 sudo INTERNAL_HTTP_PORT=8001 python3 Createuwsgiconfig.py
 sudo systemctl restart nginx
 ```
+
+`Createuwsgiconfig.py` uses the `python3` executable found at generation time
+for the MCP child process. This avoids using the uWSGI binary as a Python
+interpreter.

@@ -11,6 +11,8 @@ https://docs.djangoproject.com/en/3.1/ref/settings/
 """
 from pathlib import Path
 import os
+import shutil
+import sys
 
 from runtime_secrets import (
     ensure_csrf_origins_file,
@@ -72,6 +74,10 @@ OLLAMA_URL = os.environ.get(
     "http://127.0.0.1:11434/api/chat",
 )
 OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5:0.5b")
+MCP_PYTHON_EXECUTABLE = os.environ.get(
+    "MCP_PYTHON_EXECUTABLE",
+    shutil.which("python3") or sys.executable,
+)
 MCP_TOOL_CALL_LIMIT = int(os.environ.get("MCP_TOOL_CALL_LIMIT", "30"))
 OLLAMA_MODEL_ROUNDS = int(os.environ.get("OLLAMA_MODEL_ROUNDS", "10"))
 

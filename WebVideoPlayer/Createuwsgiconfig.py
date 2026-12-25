@@ -6,6 +6,7 @@ Created on Oct 27, 2020
 import os
 import grp
 import pwd
+import shutil
 
 from runtime_secrets import (
     SECRET_FILE,
@@ -47,6 +48,10 @@ if CSRF_ORIGINS_FILE.is_file():
         )
 MCP_TOOL_CALL_LIMIT = os.environ.get("MCP_TOOL_CALL_LIMIT", "3")
 OLLAMA_MODEL_ROUNDS = os.environ.get("OLLAMA_MODEL_ROUNDS", "10")
+MCP_PYTHON_EXECUTABLE = os.environ.get(
+    "MCP_PYTHON_EXECUTABLE",
+    shutil.which("python3") or "",
+)
 if not INTERNAL_HTTP_PORT.isdigit() or not 1 <= int(INTERNAL_HTTP_PORT) <= 65535:
     raise ValueError("INTERNAL_HTTP_PORT must be a port number")
 if "'" in INTERNAL_SERVICE_TOKEN or "\n" in INTERNAL_SERVICE_TOKEN:
@@ -55,6 +60,8 @@ if not MCP_TOOL_CALL_LIMIT.isdigit() or int(MCP_TOOL_CALL_LIMIT) < 1:
     raise ValueError("MCP_TOOL_CALL_LIMIT must be at least 1")
 if not OLLAMA_MODEL_ROUNDS.isdigit() or int(OLLAMA_MODEL_ROUNDS) < 1:
     raise ValueError("OLLAMA_MODEL_ROUNDS must be at least 1")
+if not MCP_PYTHON_EXECUTABLE or not os.path.isfile(MCP_PYTHON_EXECUTABLE):
+    raise ValueError("MCP_PYTHON_EXECUTABLE must point to a Python executable")
 print(BASE_DIR)
 str_out="[uwsgi] \nchdir = "
 str_out+=BASE_DIR
@@ -79,6 +86,7 @@ if CSRF_TRUSTED_ORIGINS:
     str_out+="env = 'CSRF_TRUSTED_ORIGINS="+CSRF_TRUSTED_ORIGINS+"' \n"
 str_out+="env = 'MCP_TOOL_CALL_LIMIT="+MCP_TOOL_CALL_LIMIT+"' \n"
 str_out+="env = 'OLLAMA_MODEL_ROUNDS="+OLLAMA_MODEL_ROUNDS+"' \n"
+str_out+="env = 'MCP_PYTHON_EXECUTABLE="+MCP_PYTHON_EXECUTABLE+"' \n"
 str_out+="wsgi-file = "+os.path.join(BASE_DIR,'WebVideoPlayer','wsgi.py')+" # customize with the relative path to your wsgi.py file \n"
 
 os.makedirs("/run/uwsgi/app/django", exist_ok=True)
