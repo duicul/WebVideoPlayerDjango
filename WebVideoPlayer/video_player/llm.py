@@ -2,6 +2,7 @@ import asyncio
 import json
 import os
 import tempfile
+import traceback
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -68,6 +69,22 @@ def _tool_result_text(result):
         for item in result.content
         if getattr(item, "type", None) == "text"
     )
+
+
+def _format_exception(error):
+    if isinstance(error, BaseExceptionGroup):
+        parts = [
+            "%s: %s" % (type(error).__name__, str(error))
+        ]
+        for sub_error in error.exceptions:
+            parts.append(_format_exception(sub_error))
+        return " | ".join(parts)
+
+    detail = "%s: %s" % (type(error).__name__, str(error))
+    trace = "".join(traceback.format_exception(error)).strip()
+    if trace:
+        detail += " | " + trace
+    return detail
 
 
 def _increment_mcp_tool_call_count(count):
@@ -170,7 +187,7 @@ async def generate_chat_response(prompt, media_uuid=None, media_type=None):
             server_stderr.flush()
             server_stderr.seek(0)
             stderr = server_stderr.read().strip()
-            exception_detail = str(error)
+            exception_detail = _format_exception(error)
             stderr_detail = stderr[-2000:]
             detail = exception_detail
             if stderr_detail:
