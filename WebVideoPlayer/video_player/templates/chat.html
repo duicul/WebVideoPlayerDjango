@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Chat - Web Video Player</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="/static/favicon/favicon-32x32.png"/>
+
+    {% load static %}
+    <script src="{% static 'js/jquery-3.5.1.min.js' %}"></script>
+    <script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
+    <script src="{% static 'js/chat.js' %}" defer></script>
+    <link rel="stylesheet" href="{% static 'css/bootstrap.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/app-ui.css' %}">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta content="text/html;charset=utf-8" http-equiv="Content-Type">
+    <meta content="utf-8" http-equiv="encoding">
+</head>
+
+<body class="app-page chat-page">
+<nav class="navbar navbar-expand-lg app-navbar">
+    <a class="navbar-brand" href="{% url 'entry_point' %}">
+        <span class="brand-mark" aria-hidden="true">▶</span>
+        Web Video Player
+    </a>
+    <div class="navbar-context">
+        <span class="user-greeting">Hi, {{ username }}</span>
+    </div>
+    <div class="navbar-actions">
+        <div class="navbar-action">
+            <a href="/entry_point?type=movie">Movies</a>
+        </div>
+        <div class="navbar-action">
+            <a href="/entry_point?type=show">TV Shows</a>
+        </div>
+        <div class="navbar-action">
+            <a href="{% url 'chat' %}" aria-current="page">Chat</a>
+        </div>
+        <div class="navbar-action">
+            <a href="{% url 'file_upload_form' %}">Upload file</a>
+        </div>
+        <div class="navbar-action">
+            <a href="{% url 'logout' %}">Logout</a>
+        </div>
+    </div>
+</nav>
+
+<main class="chat-shell">
+    <header class="library-heading chat-heading">
+        <p class="eyebrow">CHAT WITH AI</p>
+        <h1>Chat LLM</h1>
+        <p>Ask a question and keep the conversation in the history below.</p>
+    </header>
+
+    <section class="chat-card" aria-labelledby="chatTitle">
+        <div class="chat-card-header">
+            <h2 id="chatTitle">Conversation</h2>
+            <span class="chat-status">Ready</span>
+        </div>
+        <label class="visually-hidden" for="chatHistory">Conversation history</label>
+        <textarea id="chatHistory" class="chat-history" readonly aria-live="polite">Assistant: Hi! What would you like to discuss?</textarea>
+        <form id="chatForm" class="chat-input-form">
+            <label class="visually-hidden" for="chatPrompt">Your message</label>
+            <input id="chatPrompt" class="form-control chat-input" type="text" maxlength="1000" autocomplete="off" placeholder="Type your message..." required>
+            <button class="btn chat-send-button" type="submit">Send</button>
+        </form>
+    </section>
+</main>
+</body>
+</html>

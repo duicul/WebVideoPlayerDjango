@@ -615,6 +615,105 @@ body.login-page {
     margin: 1rem 0;
 }
 
+.chat-shell {
+    width: min(100% - 2rem, 900px);
+    margin: 0 auto;
+    padding-bottom: 4rem;
+}
+
+.chat-heading {
+    padding-right: 0;
+    padding-left: 0;
+}
+
+.chat-card {
+    overflow: hidden;
+    border: 1px solid var(--app-border);
+    border-radius: 22px;
+    background: linear-gradient(145deg, rgba(26, 35, 48, 0.96), rgba(18, 24, 34, 0.96));
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.38);
+}
+
+.chat-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.1rem 1.25rem;
+    border-bottom: 1px solid var(--app-border);
+}
+
+.chat-card-header h2 {
+    margin: 0;
+    color: var(--app-text);
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+.chat-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: var(--app-muted);
+    font-size: 0.82rem;
+}
+
+.chat-status::before {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: #55d58b;
+    content: "";
+    box-shadow: 0 0 0 3px rgba(85, 213, 139, 0.12);
+}
+
+.chat-history {
+    display: block;
+    width: 100%;
+    min-height: clamp(300px, 48vh, 520px);
+    resize: vertical;
+    padding: 1.25rem;
+    border: 0;
+    border-radius: 0;
+    background: rgba(7, 10, 15, 0.55);
+    color: #dce2eb;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    font-size: 0.92rem;
+    line-height: 1.65;
+}
+
+.chat-history:focus {
+    outline: none;
+    box-shadow: inset 0 0 0 1px rgba(167, 155, 255, 0.55);
+}
+
+.chat-input-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.75rem;
+    padding: 1rem;
+    border-top: 1px solid var(--app-border);
+    background: rgba(255, 255, 255, 0.025);
+}
+
+.chat-input {
+    min-width: 0;
+}
+
+.chat-send-button {
+    min-width: 104px;
+    border: 0;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #9587ff, #6e5df1);
+    color: #fff;
+    font-weight: 650;
+}
+
+.chat-send-button:hover {
+    background: linear-gradient(135deg, #a79cff, #7d6dff);
+    color: #fff;
+}
+
 @media (max-width: 767.98px) {
     .app-navbar {
         gap: 0.6rem 1rem;
@@ -668,6 +767,14 @@ body.login-page {
 
     #season_files .episode-summary {
         font-size: 0.86rem;
+    }
+
+    .chat-input-form {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .chat-send-button {
+        width: 100%;
     }
 }
 

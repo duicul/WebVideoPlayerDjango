@@ -199,6 +199,12 @@ def index(request):
         else : 
             return HttpResponseRedirect("/entry_point?type=movie")
 
+def chat(request):
+    username = request.session.get("username")
+    if username is None:
+        return HttpResponseRedirect("/entry_point")
+    return render(request, "chat.html", {"username": username})
+
 def bday(request):
     return HttpResponse("Happy B-Day !!")
 

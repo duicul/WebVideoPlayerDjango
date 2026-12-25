@@ -32,6 +32,7 @@ urlpatterns = [
     path('register',utils.views.register,name="register"),
     path('list_users',utils.views.list_users,name="list_users"),
     path('entry_point', video_player.views.index,name="entry_point"),
+    path('chat', video_player.views.chat,name="chat"),
     path('upload_file', utils.views.upload_file,name="upload_file"),
     path('file_upload_form', utils.views.file_upload_form,name="file_upload_form"),
     path('file_upload_split', utils.views.file_upload_split,name="file_upload_split"),
