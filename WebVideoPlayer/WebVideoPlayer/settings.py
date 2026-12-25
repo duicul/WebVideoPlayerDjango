@@ -12,7 +12,10 @@ https://docs.djangoproject.com/en/3.1/ref/settings/
 from pathlib import Path
 import os
 
-from runtime_secrets import load_or_create_runtime_secrets
+from runtime_secrets import (
+    ensure_csrf_origins_file,
+    load_or_create_runtime_secrets,
+)
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -29,10 +32,29 @@ DEBUG = False
 
 ALLOWED_HOSTS = ['*']
 
-CSRF_TRUSTED_ORIGINS = [
+CSRF_ORIGINS_FILE = ensure_csrf_origins_file()
+csrf_origins = []
+if CSRF_ORIGINS_FILE.is_file():
+    try:
+        csrf_origins.extend(
+            line.strip()
+            for line in CSRF_ORIGINS_FILE.read_text(
+                encoding="utf-8"
+            ).splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        )
+    except OSError as error:
+        raise RuntimeError(
+            "Unable to read trusted origins file %s" % CSRF_ORIGINS_FILE
+        ) from error
+csrf_origins.extend(
     origin.strip()
     for origin in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",")
     if origin.strip()
+)
+CSRF_TRUSTED_ORIGINS = [
+    origin
+    for origin in dict.fromkeys(csrf_origins)
 ]
 
 INTERNAL_SERVICE_TOKEN = RUNTIME_SECRETS["internal_service_token"]

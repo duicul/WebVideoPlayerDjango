@@ -15,7 +15,14 @@ OLLAMA_URL=http://127.0.0.1:11434/api/chat
 OLLAMA_MODEL=qwen2.5:0.5b
 MCP_TOOL_CALL_LIMIT=3
 OLLAMA_MODEL_ROUNDS=10
-CSRF_TRUSTED_ORIGINS=https://ipnfofuxpslepnbjo.go.ro:7700
+```
+
+Add trusted HTTPS origins to the Git-ignored
+`.csrf-trusted-origins` file, one complete origin per line. The file is created
+automatically when Django or `Createuwsgiconfig.py` starts:
+
+```text
+https://example-host.example:7700
 ```
 
 `CSRF_TRUSTED_ORIGINS` accepts a comma-separated list when the app is exposed

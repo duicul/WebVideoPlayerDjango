@@ -3,3 +3,4 @@
 /media_upload/*
 *.log
 .runtime-secrets.json
+.csrf-trusted-origins

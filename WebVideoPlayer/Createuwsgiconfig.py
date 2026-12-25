@@ -7,7 +7,11 @@ import os
 import grp
 import pwd
 
-from runtime_secrets import SECRET_FILE, load_or_create_runtime_secrets
+from runtime_secrets import (
+    SECRET_FILE,
+    ensure_csrf_origins_file,
+    load_or_create_runtime_secrets,
+)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 INTERNAL_HTTP_PORT = os.environ.get("INTERNAL_HTTP_PORT", "8001")
@@ -17,7 +21,30 @@ INTERNAL_SERVICE_TOKEN = load_or_create_runtime_secrets()[
 www_data = pwd.getpwnam("www-data")
 os.chown(SECRET_FILE, www_data.pw_uid, grp.getgrnam("www-data").gr_gid)
 os.chmod(SECRET_FILE, 0o600)
+os.chown(CSRF_ORIGINS_FILE, www_data.pw_uid, grp.getgrnam("www-data").gr_gid)
+os.chmod(CSRF_ORIGINS_FILE, 0o600)
 CSRF_TRUSTED_ORIGINS = os.environ.get("CSRF_TRUSTED_ORIGINS", "")
+CSRF_ORIGINS_FILE = ensure_csrf_origins_file()
+if CSRF_ORIGINS_FILE.is_file():
+    try:
+        with CSRF_ORIGINS_FILE.open("r", encoding="utf-8") as origins_file:
+            file_origins = [
+                line.strip()
+                for line in origins_file
+                if line.strip() and not line.lstrip().startswith("#")
+            ]
+    except OSError as error:
+        raise RuntimeError(
+            "Unable to read trusted origins file %s" % CSRF_ORIGINS_FILE
+        ) from error
+    if file_origins:
+        CSRF_TRUSTED_ORIGINS = ",".join(
+            list(dict.fromkeys(file_origins + (
+                CSRF_TRUSTED_ORIGINS.split(",")
+                if CSRF_TRUSTED_ORIGINS
+                else []
+            )))
+        )
 MCP_TOOL_CALL_LIMIT = os.environ.get("MCP_TOOL_CALL_LIMIT", "3")
 OLLAMA_MODEL_ROUNDS = os.environ.get("OLLAMA_MODEL_ROUNDS", "10")
 if not INTERNAL_HTTP_PORT.isdigit() or not 1 <= int(INTERNAL_HTTP_PORT) <= 65535:

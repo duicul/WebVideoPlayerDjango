@@ -5,6 +5,11 @@ from pathlib import Path
 
 
 SECRET_FILE = Path(__file__).resolve().parent / ".runtime-secrets.json"
+CSRF_ORIGINS_FILE = Path(__file__).resolve().parent / ".csrf-trusted-origins"
+CSRF_ORIGINS_TEMPLATE = (
+    "# Add one complete HTTPS origin per line.\n"
+    "# Example: https://example-host.example:7700\n"
+)
 
 
 def _generate_secrets():
@@ -53,3 +58,30 @@ def load_or_create_runtime_secrets():
             "Unable to secure runtime secrets file %s" % SECRET_FILE
         ) from error
     return values
+
+
+def ensure_csrf_origins_file():
+    try:
+        fd = os.open(
+            str(CSRF_ORIGINS_FILE),
+            os.O_CREAT | os.O_EXCL | os.O_WRONLY,
+            0o600,
+        )
+    except FileExistsError:
+        pass
+    else:
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as origins_file:
+                origins_file.write(CSRF_ORIGINS_TEMPLATE)
+        except Exception:
+            CSRF_ORIGINS_FILE.unlink(missing_ok=True)
+            raise
+
+    try:
+        os.chmod(CSRF_ORIGINS_FILE, 0o600)
+    except OSError as error:
+        raise RuntimeError(
+            "Unable to secure trusted origins file %s" % CSRF_ORIGINS_FILE
+        ) from error
+
+    return CSRF_ORIGINS_FILE
