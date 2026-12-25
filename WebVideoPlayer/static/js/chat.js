@@ -43,7 +43,18 @@
                     media_type: form.closest(".chat-card").dataset.mediaType || null
                 })
             });
-            var payload = await response.json();
+            var rawResponse = await response.text();
+            var payload;
+            try {
+                payload = JSON.parse(rawResponse);
+            } catch (parseError) {
+                var responsePreview = rawResponse.trim().slice(0, 120);
+                throw new Error(
+                    "HTTP " + response.status +
+                    " returned a non-JSON response" +
+                    (responsePreview ? ": " + responsePreview : "")
+                );
+            }
             if (!response.ok) {
                 throw new Error(payload.error || "Chat request failed");
             }
