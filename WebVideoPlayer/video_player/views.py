@@ -17,6 +17,9 @@ import json
 import logging
 from pathlib import Path
 import traceback 
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
 from asgiref.sync import async_to_sync
 from django.http import JsonResponse
 from utils.models import Movie_db, Episode_db, Season_db, Show_db, Category_db
@@ -270,6 +273,52 @@ def chat(request):
             "media_type": media_type,
         },
     )
+
+
+def search_results(request):
+    username = request.session.get("username")
+    if username is None:
+        return HttpResponseRedirect("/entry_point")
+
+    query = request.GET.get("contains", "").strip()
+    results = []
+    error = None
+    if query:
+        search_url = (
+            settings.INTERNAL_SEARCH_DESCRIPTIONS_URL
+            + "?"
+            + urlencode({"contains": query})
+        )
+        internal_request = Request(
+            search_url,
+            headers={
+                "Accept": "application/json",
+                "X-Internal-Service-Token": settings.INTERNAL_SERVICE_TOKEN,
+            },
+        )
+        try:
+            with urlopen(internal_request, timeout=10) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+            if not isinstance(payload, list):
+                raise ValueError("Description search returned invalid JSON")
+            results = payload
+        except (HTTPError, URLError, json.JSONDecodeError, ValueError):
+            logger.exception("Description search failed")
+            error = "The description search could not be completed."
+
+    status = 502 if error else 200
+    return render(
+        request,
+        "search_results.html",
+        {
+            "username": username,
+            "query": query,
+            "results": results,
+            "error": error,
+        },
+        status=status,
+    )
+
 
 def bday(request):
     return HttpResponse("Happy B-Day !!")

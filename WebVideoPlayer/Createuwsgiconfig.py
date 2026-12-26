@@ -82,6 +82,7 @@ str_out+="module=WebVideoPlayer.wsgi:application\n"
 str_out+="env = 'DJANGO_SETTINGS_MODULE=WebVideoPlayer.settings' # customize with your settings module \n"
 str_out+="env = 'INTERNAL_HTTP_PORT="+INTERNAL_HTTP_PORT+"' \n"
 str_out+="env = 'INTERNAL_SERVICE_TOKEN="+INTERNAL_SERVICE_TOKEN+"' \n"
+str_out+="env = 'INTERNAL_SEARCH_DESCRIPTIONS_URL=http://127.0.0.1:"+INTERNAL_HTTP_PORT+"/utils/search_descriptions' \n"
 if CSRF_TRUSTED_ORIGINS:
     str_out+="env = 'CSRF_TRUSTED_ORIGINS="+CSRF_TRUSTED_ORIGINS+"' \n"
 str_out+="env = 'MCP_TOOL_CALL_LIMIT="+MCP_TOOL_CALL_LIMIT+"' \n"

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Search results - Web Video Player</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="/static/favicon/favicon-32x32.png"/>
+
+    {% load static %}
+    <script src="{% static 'js/jquery-3.5.1.min.js' %}"></script>
+    <script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
+    <link rel="stylesheet" href="{% static 'css/bootstrap.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/app-ui.css' %}">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta content="text/html;charset=utf-8" http-equiv="Content-Type">
+</head>
+
+<body class="app-page search-page">
+<nav class="navbar navbar-expand-lg app-navbar">
+    <a class="navbar-brand" href="{% url 'entry_point' %}">
+        <span class="brand-mark" aria-hidden="true">▶</span>
+        Web Video Player
+    </a>
+    <div class="navbar-context">
+        <span class="user-greeting">Hi, {{ username }}</span>
+    </div>
+    <div class="navbar-actions">
+        <form class="navbar-search-form" action="{% url 'search_results' %}" method="get" role="search">
+            <label class="visually-hidden" for="headerSearch">Search descriptions</label>
+            <input id="headerSearch" class="form-control navbar-search-input" type="search" name="contains" value="{{ query }}" placeholder="Search descriptions..." required>
+            <button class="btn navbar-search-button" type="submit">Search</button>
+        </form>
+        <div class="navbar-action">
+            <a href="/entry_point?type=movie">Movies</a>
+        </div>
+        <div class="navbar-action">
+            <a href="/entry_point?type=show">TV Shows</a>
+        </div>
+        <div class="navbar-action">
+            <a href="{% url 'chat' %}">Chat</a>
+        </div>
+        <div class="navbar-action">
+            <a href="{% url 'logout' %}">Logout</a>
+        </div>
+    </div>
+</nav>
+
+<main class="search-shell">
+    <header class="library-heading search-heading">
+        <p class="eyebrow">DESCRIPTION SEARCH</p>
+        <h1>Search results</h1>
+        {% if query %}
+            <p>Matches for "{{ query }}" ordered by relevance.</p>
+        {% else %}
+            <p>Enter one or more words to search movie and episode descriptions.</p>
+        {% endif %}
+    </header>
+
+    {% if error %}
+        <p class="search-error" role="alert">{{ error }}</p>
+    {% elif query and not results %}
+        <p class="search-empty">No matching descriptions were found.</p>
+    {% endif %}
+
+    <section class="search-results" aria-label="Search results">
+        {% for result in results %}
+            <article class="search-result-card">
+                <div class="search-result-heading">
+                    <h2>{{ result.title }}</h2>
+                    <span class="search-match">{{ result.match_percentage }}% match</span>
+                </div>
+                <p class="search-result-category">{{ result.category }}</p>
+                <p class="search-result-description">{{ result.description }}</p>
+                <div class="search-result-links">
+                    <a class="btn search-result-link" href="{{ result.url }}">Open video</a>
+                    <a class="btn search-result-link secondary" href="{{ result.player_url }}">Open player</a>
+                </div>
+            </article>
+        {% endfor %}
+    </section>
+</main>
+</body>
+</html>

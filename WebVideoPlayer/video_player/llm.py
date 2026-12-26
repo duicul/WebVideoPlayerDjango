@@ -107,6 +107,9 @@ async def generate_chat_response(prompt, media_uuid=None, media_type=None):
     server_env["INTERNAL_SERVICE_TOKEN"] = settings.INTERNAL_SERVICE_TOKEN
     server_env["INTERNAL_DESCRIPTION_URL"] = settings.INTERNAL_DESCRIPTION_URL
     server_env["INTERNAL_LIST_ITEMS_URL"] = settings.INTERNAL_LIST_ITEMS_URL
+    server_env["INTERNAL_SEARCH_DESCRIPTIONS_URL"] = (
+        settings.INTERNAL_SEARCH_DESCRIPTIONS_URL
+    )
     server_params = StdioServerParameters(
         command=settings.MCP_PYTHON_EXECUTABLE,
         args=[str(server_path)],
@@ -117,7 +120,14 @@ async def generate_chat_response(prompt, media_uuid=None, media_type=None):
         "You are a concise assistant for the Web Video Player. "
         "Use get_media_description when the user asks about the current media. "
         "Use list_media_items to search the media library for movies, shows, "
-        "or seasons when the user asks to find or browse items."
+        "or seasons when the user asks to find or browse items. "
+        "If the user does not specify a media type, call list_media_items "
+        "without the type argument to search everywhere. "
+        "Use the contains argument to search for titles containing a string. "
+        "Use search_descriptions to search the text of movie and episode "
+        "descriptions for a string containing multiple words. "
+        "For list_media_items, type must be exactly 'movie', 'show', or "
+        "'season'."
     )
     if media_uuid and media_type:
         system_prompt += (
@@ -165,6 +175,7 @@ async def generate_chat_response(prompt, media_uuid=None, media_type=None):
                             if tool_name not in (
                                 "get_media_description",
                                 "list_media_items",
+                                "search_descriptions",
                             ):
                                 raise LLMError("Ollama requested an unknown tool")
 

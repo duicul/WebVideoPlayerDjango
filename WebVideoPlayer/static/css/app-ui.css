@@ -99,6 +99,36 @@ body.login-page {
     margin-left: auto;
 }
 
+.navbar-search-form {
+    display: flex;
+    flex: 0 1 280px;
+    gap: 0.45rem;
+    align-items: center;
+}
+
+.navbar-search-form .navbar-search-input {
+    min-width: 0;
+}
+
+.navbar-search-input {
+    min-height: 40px;
+    padding: 0.45rem 0.75rem;
+}
+
+.navbar-search-button {
+    min-height: 40px;
+    border: 0;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #9587ff, #6e5df1);
+    color: #fff;
+    font-weight: 650;
+}
+
+.navbar-search-button:hover {
+    background: linear-gradient(135deg, #a79cff, #7d6dff);
+    color: #fff;
+}
+
 .app-navbar > .navbar-actions {
     margin-left: auto;
 }
@@ -615,6 +645,98 @@ body.login-page {
     margin: 1rem 0;
 }
 
+.search-shell {
+    width: min(100% - 2rem, 1050px);
+    margin: 0 auto;
+    padding-bottom: 4rem;
+}
+
+.search-heading {
+    padding-right: 0;
+    padding-left: 0;
+}
+
+.search-results {
+    display: grid;
+    gap: 1rem;
+}
+
+.search-result-card {
+    padding: 1.25rem;
+    border: 1px solid var(--app-border);
+    border-radius: var(--app-radius);
+    background: linear-gradient(145deg, rgba(26, 35, 48, 0.96), rgba(18, 24, 34, 0.96));
+}
+
+.search-result-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.search-result-heading h2 {
+    margin: 0;
+    color: var(--app-text);
+    font-size: 1.25rem;
+}
+
+.search-match {
+    flex: 0 0 auto;
+    padding: 0.35rem 0.65rem;
+    border-radius: 999px;
+    background: rgba(139, 123, 255, 0.16);
+    color: #c8c0ff;
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.search-result-category {
+    margin: 0.45rem 0 0;
+    color: #a79bff;
+    font-size: 0.82rem;
+    font-weight: 650;
+}
+
+.search-result-description {
+    margin: 1rem 0;
+    color: #c7d0dc;
+    line-height: 1.65;
+}
+
+.search-result-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+}
+
+.search-result-link {
+    border: 0;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #9587ff, #6e5df1);
+    color: #fff;
+    font-weight: 650;
+}
+
+.search-result-link.secondary {
+    border: 1px solid var(--app-border);
+    background: rgba(255, 255, 255, 0.05);
+    color: #dce2eb;
+}
+
+.search-error,
+.search-empty {
+    padding: 1rem;
+    border: 1px solid var(--app-border);
+    border-radius: 12px;
+    background: var(--app-surface);
+    color: var(--app-muted);
+}
+
+.search-error {
+    color: #ff9a9a;
+}
+
 .chat-shell {
     width: min(100% - 2rem, 900px);
     margin: 0 auto;
@@ -728,6 +850,11 @@ body.login-page {
         flex-basis: 100%;
         justify-content: flex-start;
         gap: 0.2rem;
+    }
+
+    .navbar-search-form {
+        flex-basis: 100%;
+        width: 100%;
     }
 
     .navbar-action > a,

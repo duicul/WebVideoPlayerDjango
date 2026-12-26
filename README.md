@@ -12,6 +12,7 @@ Set these environment variables before starting Django:
 INTERNAL_HTTP_PORT=8001
 INTERNAL_DESCRIPTION_URL=http://127.0.0.1:8001/utils/description
 INTERNAL_LIST_ITEMS_URL=http://127.0.0.1:8001/utils/list_items
+INTERNAL_SEARCH_DESCRIPTIONS_URL=http://127.0.0.1:8001/utils/search_descriptions
 OLLAMA_URL=http://127.0.0.1:11434/api/chat
 OLLAMA_MODEL=qwen2.5:0.5b
 MCP_TOOL_CALL_LIMIT=3

@@ -1,6 +1,7 @@
 import json
 import os
 from html.parser import HTMLParser
+from typing import Literal
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
@@ -43,7 +44,10 @@ def _request_internal_json(url, params):
         return json.loads(response.read().decode("utf-8"))
 
 
-def get_media_description(uuid: str, type: str) -> dict:
+def get_media_description(
+    uuid: str,
+    type: Literal["movie", "episode"],
+) -> dict:
     if type not in ("movie", "episode"):
         raise ValueError("type must be 'movie' or 'episode'")
     if not uuid:
@@ -65,12 +69,33 @@ def get_media_description(uuid: str, type: str) -> dict:
 
 
 def list_media_items(
-    type: str,
+    type: Literal["movie", "show", "season"] | None = None,
     category: str = "",
     uuid: str = "",
-) -> list:
-    if type not in ("movie", "show", "season"):
+    contains: str = "",
+) -> dict | list:
+    if type is None:
+        payload = _request_internal_json(
+            os.environ.get("INTERNAL_LIST_ITEMS_URL"),
+            {"contains": contains} if contains else {},
+        )
+        if not isinstance(payload, dict):
+            raise RuntimeError("List items endpoint returned invalid JSON")
+        return payload
+
+    normalized_type = {
+        "movies": "movie",
+        "tv": "show",
+        "tv show": "show",
+        "tv shows": "show",
+        "shows": "show",
+        "seasons": "season",
+    }.get(type.lower(), type)
+
+    if normalized_type not in ("movie", "show", "season"):
         raise ValueError("type must be 'movie', 'show', or 'season'")
+    type = normalized_type
+
     if type in ("movie", "show") and not category:
         raise ValueError("category is required for movies and shows")
     if type == "season" and not uuid:
@@ -81,6 +106,8 @@ def list_media_items(
         params["category"] = category
     if uuid:
         params["uuid"] = uuid
+    if contains:
+        params["contains"] = contains
 
     payload = _request_internal_json(
         os.environ.get("INTERNAL_LIST_ITEMS_URL"),
@@ -88,6 +115,19 @@ def list_media_items(
     )
     if not isinstance(payload, (list, dict)):
         raise RuntimeError("List items endpoint returned invalid JSON")
+    return payload
+
+
+def search_descriptions(contains: str) -> list:
+    if not contains or not contains.strip():
+        raise ValueError("contains is required")
+
+    payload = _request_internal_json(
+        os.environ.get("INTERNAL_SEARCH_DESCRIPTIONS_URL"),
+        {"contains": contains.strip()},
+    )
+    if not isinstance(payload, list):
+        raise RuntimeError("Description search endpoint returned invalid JSON")
     return payload
 
 
@@ -100,6 +140,14 @@ mcp.tool(
     name="list_media_items",
     description="List movies, shows, or episodes using the media library.",
 )(list_media_items)
+
+mcp.tool(
+    name="search_descriptions",
+    description=(
+        "Search movie and episode descriptions for a string, returning up to "
+        "20 results ordered by match percentage."
+    ),
+)(search_descriptions)
 
 
 if __name__ == "__main__":

@@ -69,6 +69,10 @@ INTERNAL_LIST_ITEMS_URL = os.environ.get(
     "INTERNAL_LIST_ITEMS_URL",
     "http://127.0.0.1:%s/utils/list_items" % INTERNAL_HTTP_PORT,
 )
+INTERNAL_SEARCH_DESCRIPTIONS_URL = os.environ.get(
+    "INTERNAL_SEARCH_DESCRIPTIONS_URL",
+    "http://127.0.0.1:%s/utils/search_descriptions" % INTERNAL_HTTP_PORT,
+)
 OLLAMA_URL = os.environ.get(
     "OLLAMA_URL",
     "http://127.0.0.1:11434/api/chat",

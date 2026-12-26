@@ -6,6 +6,7 @@ import sys
 
 from django.conf import settings
 from django.core.exceptions import PermissionDenied,RequestAborted
+from django.db.models import Q
 from django.http import HttpResponse
 from django.http import HttpResponseRedirect
 from django.shortcuts import render
@@ -15,6 +16,8 @@ import json
 import logging
 import secrets
 import re
+from difflib import SequenceMatcher
+from html import unescape
 import threading
 import traceback 
 from unicodedata import category
@@ -43,6 +46,36 @@ def _is_internal_service_request(request):
         and internal_token
         and secrets.compare_digest(internal_token, expected_token)
     )
+
+
+def _description_plain_text(value):
+    text = re.sub(r"<[^>]+>", " ", value or "")
+    return re.sub(r"\s+", " ", unescape(text)).strip()
+
+
+def _description_match_percentage(query, description):
+    query_normalized = " ".join(
+        re.findall(r"\w+", query.lower(), flags=re.UNICODE)
+    )
+    description_normalized = " ".join(
+        re.findall(r"\w+", description.lower(), flags=re.UNICODE)
+    )
+    query_terms = query_normalized.split()
+    if not query_terms:
+        return 0.0
+
+    matched_terms = sum(
+        1 for term in query_terms if term in description_normalized
+    )
+    coverage = matched_terms / len(query_terms)
+    similarity = SequenceMatcher(
+        None,
+        query_normalized,
+        description_normalized,
+    ).ratio()
+    if query_normalized in description_normalized:
+        return 100.0
+    return round((coverage * 80.0) + (similarity * 20.0), 2)
 
 
 def file_upload_form(request):
@@ -155,6 +188,126 @@ def description(request):
             return HttpResponse(json.dumps([]), content_type="application/json")
 
 
+def search_descriptions(request):
+    logger.info("utils.search_descriptions "+str(request))
+    if not _is_internal_service_request(request):
+        try:
+            request.session['username']
+        except KeyError:
+            raise PermissionDenied()
+
+    if request.method != "GET":
+        return HttpResponse(
+            json.dumps({"error": "GET request required"}),
+            content_type="application/json",
+            status=405,
+        )
+
+    query = (
+        request.GET.get("contains")
+        or request.GET.get("query")
+        or request.GET.get("q")
+        or ""
+    ).strip()
+    if not query:
+        return HttpResponse(
+            json.dumps({"error": "A search string is required"}),
+            content_type="application/json",
+            status=400,
+        )
+
+    query_terms = [
+        term.lower()
+        for term in re.findall(r"\w+", query, flags=re.UNICODE)
+    ]
+    movie_candidate_filter = Q()
+    episode_candidate_filter = Q()
+    for term in query_terms:
+        movie_candidate_filter |= (
+            Q(descr__icontains=term)
+            | Q(name__icontains=term)
+            | Q(movie_title__icontains=term)
+        )
+        episode_candidate_filter |= (
+            Q(descr__icontains=term)
+            | Q(name__icontains=term)
+            | Q(movie_title__icontains=term)
+        )
+    if not query_terms:
+        movie_candidate_filter = (
+            Q(descr__icontains=query)
+            | Q(name__icontains=query)
+            | Q(movie_title__icontains=query)
+        )
+        episode_candidate_filter = movie_candidate_filter
+
+    results = []
+    movies = Movie_db.objects.select_related("category").filter(
+        movie_candidate_filter
+    )
+    episodes = Episode_db.objects.select_related(
+        "season__show__category"
+    ).filter(episode_candidate_filter)
+
+    for movie in movies:
+        description_text = _description_plain_text(movie.descr)
+        title_text = _description_plain_text(
+            movie.movie_title or movie.name
+        )
+        match_percentage = _description_match_percentage(
+            query,
+            title_text + " " + description_text,
+        )
+        if match_percentage <= 0:
+            continue
+        player_url = "/video_player/?play=%s&type=movie" % movie.unique_id
+        results.append({
+            "title": title_text,
+            "category": movie.category.category_name,
+            "description": description_text,
+            "url": movie.movie_url or player_url,
+            "player_url": player_url,
+            "type": "movie",
+            "match_percentage": match_percentage,
+        })
+
+    for episode in episodes:
+        description_text = _description_plain_text(episode.descr)
+        title_text = _description_plain_text(
+            episode.movie_title or episode.name
+        )
+        match_percentage = _description_match_percentage(
+            query,
+            title_text + " " + description_text,
+        )
+        if match_percentage <= 0:
+            continue
+        player_url = "/video_player/?play=%s&type=episode" % episode.unique_id
+        results.append({
+            "title": title_text,
+            "category": (
+                episode.season.show.category.category_name
+            ),
+            "description": description_text,
+            "url": episode.movie_url or player_url,
+            "player_url": player_url,
+            "type": "episode",
+            "match_percentage": match_percentage,
+        })
+
+    results.sort(
+        key=lambda item: (
+            -item["match_percentage"],
+            item["title"].lower(),
+            item["url"],
+        )
+    )
+    return HttpResponse(
+        json.dumps(results[:20]),
+        content_type="application/json",
+    )
+
+
 def list_items(request):
     logger.info("utils.list_items "+str(request))
     if not _is_internal_service_request(request):
@@ -177,6 +330,46 @@ def list_items(request):
             category = request.GET.get("category")
         except:
             category = ''    
+        contains = request.GET.get("contains", "").strip()
+        def title_contains(item):
+            title = item.get("name") or item.get("movie_title") or ""
+            return contains.lower() in title.lower()
+        if type == None:
+            all_movies = []
+            all_shows = []
+            for categ in Category_db.objects.all().order_by("category_name"):
+                movies = [
+                    mv.getDict()
+                    for mv in Movie_db.objects.filter(category=categ.pk)
+                    .order_by("name")
+                ]
+                movies = list(filter(title_contains, movies))
+                if movies:
+                    all_movies.append({
+                        "parent_folder_path": categ.category_path,
+                        "parent_folder_name": categ.category_name,
+                        "movies": movies,
+                    })
+
+                shows = []
+                for show in Show_db.objects.filter(category=categ.pk).order_by("name"):
+                    seasons = [
+                        season.getDict()
+                        for season in Season_db.objects.filter(show=show.pk)
+                        .order_by("name")
+                    ]
+                    show_data = show.getDict()
+                    show_data["seasons"] = seasons
+                    shows.append(show_data)
+                shows = list(filter(title_contains, shows))
+                if shows:
+                    category_data = categ.getDict()
+                    category_data["shows"] = shows
+                    all_shows.append(category_data)
+            return HttpResponse(
+                json.dumps({"movies": all_movies, "shows": all_shows}),
+                content_type="application/json",
+            )
         if type=="movie":
             if category == None or category == "None" or category == "undefined" or len(category) == 0:
                 return HttpResponse(json.dumps([]), content_type="application/json")
@@ -191,6 +384,7 @@ def list_items(request):
             ret_movie = []
             for categ in categories:
                 movies = [mv.getDict() for mv in Movie_db.objects.filter(category=categ.pk).order_by("name")]
+                movies = list(filter(title_contains, movies))
                 #movies.sort(key=lambda x : x["name"])
                 ret_movie.append({'parent_folder_path':categ.category_path,'parent_folder_name':categ.category_name,'movies':movies})
             #ret_movie=[{'parent_folder_path':categ.category_path,'parent_folder_name':categ.category_name,'movies':movies}  for categ in categories]
@@ -219,6 +413,7 @@ def list_items(request):
                     show=show.getDict()
                     show["seasons"]=seasons
                     shows.append(show)
+                shows = list(filter(title_contains, shows))
                 categ=categ.getDict()
                 categ["shows"]=shows
                 if(len(categ["shows"])>0):

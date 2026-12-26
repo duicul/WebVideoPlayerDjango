@@ -7,9 +7,14 @@ from io import BytesIO
 from unittest import skipUnless
 from urllib.error import HTTPError
 
-from mcp_description_server import get_media_description, list_media_items
+from mcp_description_server import (
+    get_media_description,
+    list_media_items,
+    search_descriptions,
+)
 from utils import path_walker
 from utils import tvmaze
+from utils.models import Category_db, Movie_db
 
 
 @override_settings(INTERNAL_SERVICE_TOKEN="internal-test-token")
@@ -46,8 +51,208 @@ class DescriptionServiceAuthTests(TestCase):
 
         self.assertEqual(response.status_code, 403)
 
+    @patch("utils.views.Show_db.objects.filter")
+    def test_list_items_without_type_searches_all_media(self, show_filter):
+        show_filter.return_value.order_by.return_value = []
+        category = Category_db.objects.create(
+            category_name="Drama",
+            category_path="/media/drama",
+        )
+        Movie_db.objects.create(
+            name="Movie",
+            abs_path="/media/drama/movie",
+            unique_id="movie-uuid",
+            category=category,
+        )
+        response = self.client.get(
+            "/utils/list_items",
+            HTTP_X_INTERNAL_SERVICE_TOKEN="internal-test-token",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json()["movies"][0]["movies"][0]["name"],
+            "Movie",
+        )
+        self.assertEqual(response.json()["shows"], [])
+
+    def test_list_items_contains_filters_titles_case_insensitively(self):
+        category = Category_db.objects.create(
+            category_name="Drama",
+            category_path="/media/drama",
+        )
+        Movie_db.objects.create(
+            name="The Example Movie",
+            abs_path="/media/drama/example",
+            unique_id="example-uuid",
+            category=category,
+        )
+        Movie_db.objects.create(
+            name="Another Film",
+            abs_path="/media/drama/another",
+            unique_id="another-uuid",
+            category=category,
+        )
+
+        response = self.client.get(
+            "/utils/list_items?type=movie&category=Drama&contains=EXAMPLE",
+            HTTP_X_INTERNAL_SERVICE_TOKEN="internal-test-token",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json()[0]["movies"][0]["name"],
+            "The Example Movie",
+        )
+
+    @patch("utils.views.Episode_db.objects.select_related")
+    def test_search_descriptions_returns_ranked_results(self, episode_select):
+        episode_select.return_value.all.return_value = []
+        category = Category_db.objects.create(
+            category_name="Drama",
+            category_path="/media/drama",
+        )
+        Movie_db.objects.create(
+            name="Best Match",
+            abs_path="/media/drama/best",
+            unique_id="best-uuid",
+            movie_title="Best Match",
+            movie_url="/media/best.mp4",
+            descr="A red car crosses a blue bridge.",
+            category=category,
+        )
+        Movie_db.objects.create(
+            name="Partial Match",
+            abs_path="/media/drama/partial",
+            unique_id="partial-uuid",
+            movie_title="Partial Match",
+            movie_url="/media/partial.mp4",
+            descr="A red car.",
+            category=category,
+        )
+
+        response = self.client.get(
+            "/utils/search_descriptions?contains=red+car+blue",
+            HTTP_X_INTERNAL_SERVICE_TOKEN="internal-test-token",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()[0]["title"], "Best Match")
+        self.assertEqual(response.json()[0]["category"], "Drama")
+        self.assertEqual(response.json()[0]["url"], "/media/best.mp4")
+        self.assertGreater(
+            response.json()[0]["match_percentage"],
+            response.json()[1]["match_percentage"],
+        )
+
+    @patch("utils.views.Episode_db.objects.select_related")
+    def test_search_descriptions_matches_titles(self, episode_select):
+        episode_select.return_value.filter.return_value = []
+        category = Category_db.objects.create(
+            category_name="Drama",
+            category_path="/media/drama",
+        )
+        Movie_db.objects.create(
+            name="Blue Horizon",
+            abs_path="/media/drama/blue-horizon",
+            unique_id="blue-horizon",
+            movie_title="Blue Horizon",
+            movie_url="/media/blue-horizon.mp4",
+            descr="A story about a distant world.",
+            category=category,
+        )
+
+        response = self.client.get(
+            "/utils/search_descriptions?contains=blue+horizon",
+            HTTP_X_INTERNAL_SERVICE_TOKEN="internal-test-token",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()[0]["title"], "Blue Horizon")
+        self.assertEqual(response.json()[0]["match_percentage"], 100.0)
+
+    @patch("utils.views.Movie_db.objects.select_related")
+    @patch("utils.views.Episode_db.objects.select_related")
+    def test_search_descriptions_filters_candidates_in_database(
+        self,
+        episode_select,
+        movie_select,
+    ):
+        movie_select.return_value.filter.return_value = []
+        episode_select.return_value.filter.return_value = []
+
+        response = self.client.get(
+            "/utils/search_descriptions?contains=red+car",
+            HTTP_X_INTERNAL_SERVICE_TOKEN="internal-test-token",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        movie_select.return_value.filter.assert_called_once()
+        episode_select.return_value.filter.assert_called_once()
+
 
 class MCPDescriptionServerTests(SimpleTestCase):
+    @patch.dict(
+        os.environ,
+        {
+            "INTERNAL_SERVICE_TOKEN": "internal-test-token",
+            "INTERNAL_SEARCH_DESCRIPTIONS_URL": (
+                "http://127.0.0.1:8000/utils/search_descriptions"
+            ),
+        },
+    )
+    @patch("mcp_description_server.urlopen")
+    def test_search_descriptions_request_uses_internal_token(self, urlopen):
+        response = MagicMock()
+        response.read.return_value = json.dumps([
+            {
+                "title": "Movie",
+                "category": "Drama",
+                "description": "A red car.",
+                "url": "/media/movie.mp4",
+                "match_percentage": 100.0,
+            }
+        ]).encode("utf-8")
+        response.__enter__.return_value = response
+        urlopen.return_value = response
+
+        result = search_descriptions("red car")
+
+        request = urlopen.call_args.args[0]
+        headers = dict(request.header_items())
+        self.assertEqual(result[0]["title"], "Movie")
+        self.assertIn("contains=red+car", request.full_url)
+        self.assertEqual(
+            headers.get("X-internal-service-token"),
+            "internal-test-token",
+        )
+        self.assertNotIn("Cookie", headers)
+
+    @patch.dict(
+        os.environ,
+        {
+            "INTERNAL_SERVICE_TOKEN": "internal-test-token",
+            "INTERNAL_LIST_ITEMS_URL": "http://127.0.0.1:8000/utils/list_items",
+        },
+    )
+    @patch("mcp_description_server.urlopen")
+    def test_list_items_without_type_searches_everywhere(self, urlopen):
+        response = MagicMock()
+        response.read.return_value = json.dumps({
+            "movies": [],
+            "shows": [],
+        }).encode("utf-8")
+        response.__enter__.return_value = response
+        urlopen.return_value = response
+
+        result = list_media_items()
+
+        request = urlopen.call_args.args[0]
+        self.assertEqual(result, {"movies": [], "shows": []})
+        self.assertEqual(request.full_url, (
+            "http://127.0.0.1:8000/utils/list_items?"
+        ))
+
     @patch.dict(
         os.environ,
         {
@@ -103,6 +308,25 @@ class MCPDescriptionServerTests(SimpleTestCase):
             "internal-test-token",
         )
         self.assertNotIn("Cookie", headers)
+
+    @patch.dict(
+        os.environ,
+        {
+            "INTERNAL_SERVICE_TOKEN": "internal-test-token",
+            "INTERNAL_LIST_ITEMS_URL": "http://127.0.0.1:8000/utils/list_items",
+        },
+    )
+    @patch("mcp_description_server.urlopen")
+    def test_list_items_normalizes_tv_type(self, urlopen):
+        response = MagicMock()
+        response.read.return_value = json.dumps([]).encode("utf-8")
+        response.__enter__.return_value = response
+        urlopen.return_value = response
+
+        list_media_items("TV Shows", category="Drama")
+
+        request = urlopen.call_args.args[0]
+        self.assertIn("type=show", request.full_url)
 
 
 class DescriptionCacheTests(SimpleTestCase):

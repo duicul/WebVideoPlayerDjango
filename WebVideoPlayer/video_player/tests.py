@@ -1,5 +1,5 @@
 import json
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 from django.test import Client, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
@@ -78,6 +78,49 @@ class ChatViewTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"response": "A local response"})
+
+
+class SearchResultsViewTests(TestCase):
+    def test_search_redirects_anonymous_users(self):
+        response = self.client.get(reverse("search_results"))
+
+        self.assertRedirects(
+            response,
+            "/entry_point",
+            fetch_redirect_response=False,
+        )
+
+    @patch("video_player.views.urlopen")
+    def test_search_results_use_internal_endpoint(self, urlopen):
+        session = self.client.session
+        session["username"] = "alice"
+        session.save()
+        response_data = MagicMock()
+        response_data.read.return_value = json.dumps([
+            {
+                "title": "Example",
+                "category": "Drama",
+                "description": "An example description.",
+                "url": "/media/example.mp4",
+                "player_url": "/video_player/?play=example&type=movie",
+                "match_percentage": 100.0,
+            }
+        ]).encode("utf-8")
+        response_data.__enter__.return_value = response_data
+        urlopen.return_value = response_data
+
+        response = self.client.get(
+            reverse("search_results") + "?contains=example",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "search_results.html")
+        self.assertContains(response, "Example")
+        request = urlopen.call_args.args[0]
+        headers = dict(request.header_items())
+        self.assertIn("contains=example", request.full_url)
+        self.assertIn("X-internal-service-token", headers)
+        self.assertNotIn("Cookie", headers)
 
 
 @override_settings(MCP_TOOL_CALL_LIMIT=2)

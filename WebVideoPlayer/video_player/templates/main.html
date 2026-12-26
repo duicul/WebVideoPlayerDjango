@@ -143,6 +143,12 @@ load_modal();load_modal_scan_dir();
     </svg>
      Movies
     </a></div>
+
+    <form class="navbar-search-form" action="{% url 'search_results' %}" method="get" role="search">
+        <label class="visually-hidden" for="headerSearch">Search descriptions</label>
+        <input id="headerSearch" class="form-control navbar-search-input" type="search" name="contains" placeholder="Search descriptions..." required>
+        <button class="btn navbar-search-button" type="submit">Search</button>
+    </form>
     
     <div class="navbar-action">
     <a href="/entry_point?type=show">
