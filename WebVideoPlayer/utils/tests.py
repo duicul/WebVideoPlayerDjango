@@ -118,6 +118,7 @@ class DescriptionServiceAuthTests(TestCase):
             unique_id="best-uuid",
             movie_title="Best Match",
             movie_url="/media/best.mp4",
+            img_url="/media/best.jpg",
             descr="A red car crosses a blue bridge.",
             category=category,
         )
@@ -140,6 +141,9 @@ class DescriptionServiceAuthTests(TestCase):
         self.assertEqual(response.json()[0]["title"], "Best Match")
         self.assertEqual(response.json()[0]["category"], "Drama")
         self.assertEqual(response.json()[0]["url"], "/media/best.mp4")
+        self.assertEqual(response.json()[0]["media_type"], "movie")
+        self.assertEqual(response.json()[0]["media_type_label"], "Movie")
+        self.assertEqual(response.json()[0]["poster_url"], "/media/best.jpg")
         self.assertGreater(
             response.json()[0]["match_percentage"],
             response.json()[1]["match_percentage"],

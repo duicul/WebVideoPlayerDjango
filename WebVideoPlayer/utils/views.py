@@ -264,6 +264,9 @@ def search_descriptions(request):
         results.append({
             "title": title_text,
             "category": movie.category.category_name,
+            "media_type": "movie",
+            "media_type_label": "Movie",
+            "poster_url": movie.img_url,
             "description": description_text,
             "url": movie.movie_url or player_url,
             "player_url": player_url,
@@ -288,6 +291,14 @@ def search_descriptions(request):
             "category": (
                 episode.season.show.category.category_name
             ),
+            "media_type": "tv",
+            "media_type_label": "TV show",
+            "poster_url": (
+                episode.season.img_url or episode.season.show.img_url
+            ),
+            "show_name": episode.season.show.name,
+            "season_name": episode.season.name,
+            "episode_name": episode.name,
             "description": description_text,
             "url": episode.movie_url or player_url,
             "player_url": player_url,
@@ -303,7 +314,7 @@ def search_descriptions(request):
         )
     )
     return HttpResponse(
-        json.dumps(results[:20]),
+        json.dumps(results[:50]),
         content_type="application/json",
     )
 
