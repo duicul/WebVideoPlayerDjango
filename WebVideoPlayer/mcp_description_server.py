@@ -145,7 +145,7 @@ mcp.tool(
     name="search_descriptions",
     description=(
         "Search movie and episode descriptions for a string, returning up to "
-        "20 results ordered by match percentage."
+        "50 results ordered by match percentage."
     ),
 )(search_descriptions)
 
