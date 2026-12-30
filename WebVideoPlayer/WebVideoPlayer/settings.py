@@ -78,6 +78,18 @@ OLLAMA_URL = os.environ.get(
     "http://127.0.0.1:11434/api/chat",
 )
 OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5:0.5b")
+OLLAMA_EMBEDDING_URL = os.environ.get(
+    "OLLAMA_EMBEDDING_URL",
+    "http://127.0.0.1:11434/api/embed",
+)
+OLLAMA_EMBEDDING_MODEL = os.environ.get(
+    "OLLAMA_EMBEDDING_MODEL",
+    "nomic-embed-text",
+)
+CHROMA_PERSIST_DIRECTORY = os.environ.get(
+    "CHROMA_PERSIST_DIRECTORY",
+    str(BASE_DIR / "chroma_db"),
+)
 
 
 def _default_mcp_python_executable():

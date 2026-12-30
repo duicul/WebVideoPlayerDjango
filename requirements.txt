@@ -1,4 +1,5 @@
 django>=2.2
+chromadb>=0.5,<2
 gunicorn>=19.4
 IMDbPY>=2020.9.25
 mcp>=1.30,<2

@@ -15,6 +15,9 @@ INTERNAL_LIST_ITEMS_URL=http://127.0.0.1:8001/utils/list_items
 INTERNAL_SEARCH_DESCRIPTIONS_URL=http://127.0.0.1:8001/utils/search_descriptions
 OLLAMA_URL=http://127.0.0.1:11434/api/chat
 OLLAMA_MODEL=qwen2.5:0.5b
+OLLAMA_EMBEDDING_URL=http://127.0.0.1:11434/api/embed
+OLLAMA_EMBEDDING_MODEL=nomic-embed-text
+CHROMA_PERSIST_DIRECTORY=<optional-index-directory>
 MCP_TOOL_CALL_LIMIT=3
 OLLAMA_MODEL_ROUNDS=10
 ```
@@ -37,6 +40,43 @@ ignored by Git and secured with owner-only permissions.
 
 `MCP_TOOL_CALL_LIMIT` caps the number of individual MCP tool requests per
 Ollama chat response. `OLLAMA_MODEL_ROUNDS` caps model/tool interaction rounds.
+
+## Movie and episode semantic index (RAG prototype)
+
+The index command creates a local ChromaDB vector index from movie and episode
+titles, descriptions, categories, and episode show/season context. SQLite
+remains the source of truth. The default Chroma index directory is
+`WebVideoPlayer/chroma_db/`; it is ignored by Git and can be changed with
+`CHROMA_PERSIST_DIRECTORY`.
+
+Install the project dependencies and embedding model, then build the index
+from the Django project directory:
+
+```bash
+python -m pip install -r requirements.txt
+ollama pull nomic-embed-text
+cd WebVideoPlayer
+python manage.py index_media --reset
+```
+
+ChromaDB depends on `onnxruntime`; if installation reports no compatible
+distribution, use a Python/platform combination supported by that dependency.
+The current Python 3.15 environment could not install its `onnxruntime`
+dependency.
+
+Ollama must be running at `OLLAMA_EMBEDDING_URL` while the command runs. The
+embedding URL and model can be overridden with the environment variables above.
+The command processes the catalog in batches of 32; use `--batch-size` to
+change that, or `--collection` to select a different Chroma collection.
+
+Run `python manage.py index_media` again to upsert current records. Use
+`--reset` for a full rebuild; without it, records removed from SQLite remain
+in the index. The `--reset` option clears indexed movies and episodes in the
+selected collection before rebuilding.
+
+This is currently the indexing part of the RAG prototype. Chat retrieval from
+Chroma has not yet been connected to the chatbot; chat continues to use its
+existing media search tools.
 
 The description and list-items endpoints accept the internal token only in the
 `X-Internal-Service-Token` header. The MCP server does not receive or forward
