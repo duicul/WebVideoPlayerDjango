@@ -155,22 +155,28 @@ mcp.tool(
 
 mcp.tool(
     name="list_media_items",
-    description="List movies, shows, or episodes using the media library.",
+    description=(
+        "Browse movies, shows, or seasons by title, category, or hierarchy. "
+        "Use semantic_search for free-text media characteristics."
+    ),
 )(list_media_items)
 
 mcp.tool(
     name="search_descriptions",
     description=(
-        "Search movie and episode descriptions for a string, returning up to "
-        "50 results ordered by match percentage."
+        "Search movie and episode descriptions for literal keywords or an "
+        "exact phrase. Use semantic_search first for descriptive media "
+        "characteristics."
     ),
 )(search_descriptions)
 
 mcp.tool(
     name="semantic_search",
     description=(
-        "Find movies and episodes by semantic meaning, including plot, "
-        "themes, mood, setting, and related concepts."
+        "Primary tool for finding movies and episodes by characteristics "
+        "such as genre, tone, mood, era, setting, themes, plot, characters, "
+        "or combinations of traits. Prefer this over literal keyword search "
+        "for natural-language descriptions."
     ),
 )(semantic_search)
 

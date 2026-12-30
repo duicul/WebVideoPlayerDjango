@@ -79,12 +79,13 @@ Run `python manage.py index_media` again to upsert current records. Use
 in the index. The `--reset` option clears indexed movies and episodes in the
 selected collection before rebuilding.
 
-For plot-, theme-, mood-, or setting-based requests, chat uses the
-`semantic_search` MCP tool. It calls Django's internal semantic-search endpoint,
-which embeds the query with the configured Ollama embedding model, searches the
-Chroma collection, and resolves matches to current SQLite media records. The
-endpoint is protected by the internal service token. Exact title lookups still
-use the existing list/search tools.
+For searches based on media characteristics such as genre, tone, mood, plot,
+themes, or setting, chat prefers the `semantic_search` MCP tool. It calls
+Django's internal semantic-search endpoint, which embeds the query with the
+configured Ollama embedding model, searches the Chroma collection, and resolves
+matches to current SQLite media records. The endpoint is protected by the
+internal service token. Exact title lookups still use the existing list/search
+tools.
 
 The index must exist before semantic search can run. When it is missing or
 empty, the endpoint reports that `index_media --reset` must be run. Rebuild the
