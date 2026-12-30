@@ -9,7 +9,7 @@ from django.test import SimpleTestCase
 class IndexMediaCommandTests(SimpleTestCase):
     @patch(
         "utils.management.commands.index_media.ollama_embeddings",
-        return_value=[[0.1, 0.2], [0.3, 0.4]],
+        side_effect=[[[0.1, 0.2]], [[0.3, 0.4]]],
     )
     @patch(
         "utils.management.commands.index_media.create_chroma_client"
@@ -43,8 +43,10 @@ class IndexMediaCommandTests(SimpleTestCase):
             season=season,
         )
         movie_queryset = MagicMock()
+        movie_queryset.count.return_value = 1
         movie_queryset.iterator.return_value = iter([movie])
         episode_queryset = MagicMock()
+        episode_queryset.count.return_value = 1
         episode_queryset.iterator.return_value = iter([episode])
         collection = MagicMock()
         create_chroma_client.return_value.get_or_create_collection.return_value = (
@@ -64,27 +66,40 @@ class IndexMediaCommandTests(SimpleTestCase):
                 return_value=episode_queryset,
             ),
         ):
-            call_command("index_media", stdout=output)
+            call_command("index_media", batch_size=1, stdout=output)
 
+        self.assertEqual(ollama_embeddings.call_count, 2)
         self.assertEqual(
-            ollama_embeddings.call_args.args[0],
+            ollama_embeddings.call_args_list[0].args[0],
             [
                 "Movie: Arrival\nCategory: Sci-Fi\n"
                 "Description: A linguist meets visitors from space.",
+            ],
+        )
+        self.assertEqual(
+            ollama_embeddings.call_args_list[1].args[0],
+            [
                 "TV episode: First Contact\nShow: Orbit\nSeason: Season 1\n"
                 "Episode: First Contact\nCategory: Sci-Fi\n"
                 "Description: A crew encounters an unknown signal.",
             ],
         )
-        collection.upsert.assert_called_once()
-        indexed = collection.upsert.call_args.kwargs
-        self.assertEqual(indexed["ids"], ["movie:movie-1", "episode:episode-1"])
+        self.assertEqual(collection.upsert.call_count, 2)
+        indexed_ids = [
+            call.kwargs["ids"][0]
+            for call in collection.upsert.call_args_list
+        ]
+        self.assertEqual(indexed_ids, ["movie:movie-1", "episode:episode-1"])
         self.assertEqual(
-            [metadata["media_type"] for metadata in indexed["metadatas"]],
+            [
+                call.kwargs["metadatas"][0]["media_type"]
+                for call in collection.upsert.call_args_list
+            ],
             ["movie", "episode"],
         )
         self.assertIn(
-            "Embedding and indexing batch 1 (1-2 records).",
+            "Embedding and indexing batch 1 (1-1 of 2; 50.0%).",
             output.getvalue(),
         )
-        self.assertIn("Indexed 2 records so far.", output.getvalue())
+        self.assertIn("Indexed 1/2 records (50.0%).", output.getvalue())
+        self.assertIn("Indexed 2/2 records (100.0%).", output.getvalue())

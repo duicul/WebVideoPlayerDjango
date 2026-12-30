@@ -69,7 +69,8 @@ dependency.
 Ollama must be running at `OLLAMA_EMBEDDING_URL` while the command runs. The
 embedding URL and model can be overridden with the environment variables above.
 The command processes the catalog in batches of 32; use `--batch-size` to
-change that, or `--collection` to select a different Chroma collection.
+change that, or `--collection` to select a different Chroma collection. It
+prints the total record count and percentage complete for each batch.
 If you select a non-default collection, set `CHROMA_COLLECTION` to the same
 name for chat retrieval.
 

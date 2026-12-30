@@ -136,15 +136,16 @@ class Command(BaseCommand):
             collection.delete(where={"media_type": "movie"})
             collection.delete(where={"media_type": "episode"})
 
+        movies = Movie_db.objects.select_related("category")
+        episodes = Episode_db.objects.select_related("season__show__category")
+        total_count = movies.count() + episodes.count()
+        self.stdout.write("Found %s media records to index." % total_count)
+
         records = (
-            _movie_record(movie)
-            for movie in Movie_db.objects.select_related("category").iterator()
+            _movie_record(movie) for movie in movies.iterator()
         )
         episode_records = (
-            _episode_record(episode)
-            for episode in Episode_db.objects.select_related(
-                "season__show__category"
-            ).iterator()
+            _episode_record(episode) for episode in episodes.iterator()
         )
 
         indexed_count = 0
@@ -152,9 +153,20 @@ class Command(BaseCommand):
         for batch in _batches(chain(records, episode_records), batch_size):
             batch_number += 1
             batch_end = indexed_count + len(batch)
+            progress = (
+                min(100.0, batch_end / total_count * 100)
+                if total_count
+                else 100.0
+            )
             self.stdout.write(
-                "Embedding and indexing batch %s (%s-%s records)."
-                % (batch_number, indexed_count + 1, batch_end)
+                "Embedding and indexing batch %s (%s-%s of %s; %.1f%%)."
+                % (
+                    batch_number,
+                    indexed_count + 1,
+                    batch_end,
+                    total_count,
+                    progress,
+                )
             )
             try:
                 embeddings = ollama_embeddings(
@@ -169,13 +181,25 @@ class Command(BaseCommand):
                 embeddings=embeddings,
             )
             indexed_count += len(batch)
-            self.stdout.write("Indexed %s records so far." % indexed_count)
+            self.stdout.write(
+                "Indexed %s/%s records (%.1f%%)."
+                % (
+                    indexed_count,
+                    total_count,
+                    indexed_count / total_count * 100,
+                )
+            )
 
         self.stdout.write(
             self.style.SUCCESS(
-                "Indexed %s media records in collection '%s' at %s."
+                "Indexed %s/%s media records (%.1f%%) in collection '%s' "
+                "at %s."
                 % (
                     indexed_count,
+                    total_count,
+                    min(100.0, indexed_count / total_count * 100)
+                    if total_count
+                    else 100.0,
                     options["collection"],
                     settings.CHROMA_PERSIST_DIRECTORY,
                 )
