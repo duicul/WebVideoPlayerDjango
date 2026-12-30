@@ -161,14 +161,14 @@ mcp.tool(
 #    ),
 #)(list_media_items)
 
-mcp.tool(
-    name="search_descriptions",
-    description=(
-        "Search movie and episode descriptions for literal keywords or an "
-        "exact phrase. Use semantic_search first for descriptive media "
-        "characteristics."
-    ),
-)(search_descriptions)
+#mcp.tool(
+#    name="search_descriptions",
+#    description=(
+#        "Search movie and episode descriptions for literal keywords or an "
+#        "exact phrase. Use semantic_search first for descriptive media "
+#        "characteristics."
+#    ),
+#)(search_descriptions)
 
 mcp.tool(
     name="semantic_search",
