@@ -73,6 +73,10 @@ INTERNAL_SEARCH_DESCRIPTIONS_URL = os.environ.get(
     "INTERNAL_SEARCH_DESCRIPTIONS_URL",
     "http://127.0.0.1:%s/utils/search_descriptions" % INTERNAL_HTTP_PORT,
 )
+INTERNAL_SEMANTIC_SEARCH_URL = os.environ.get(
+    "INTERNAL_SEMANTIC_SEARCH_URL",
+    "http://127.0.0.1:%s/utils/semantic_search" % INTERNAL_HTTP_PORT,
+)
 OLLAMA_URL = os.environ.get(
     "OLLAMA_URL",
     "http://127.0.0.1:11434/api/chat",
@@ -90,6 +94,7 @@ CHROMA_PERSIST_DIRECTORY = os.environ.get(
     "CHROMA_PERSIST_DIRECTORY",
     str(BASE_DIR / "chroma_db"),
 )
+CHROMA_COLLECTION = os.environ.get("CHROMA_COLLECTION", "media_catalog")
 
 
 def _default_mcp_python_executable():
@@ -124,6 +129,8 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
 ]
+
+DEFAULT_AUTO_FIELD = 'django.db.models.AutoField'
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',

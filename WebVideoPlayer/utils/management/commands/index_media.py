@@ -1,13 +1,15 @@
-import json
 from html.parser import HTMLParser
 from itertools import chain
-from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
 from utils.models import Episode_db, Movie_db
+from utils.semantic_search import (
+    SemanticSearchError,
+    create_chroma_client,
+    ollama_embeddings,
+)
 
 
 class _HTMLTextExtractor(HTMLParser):
@@ -80,42 +82,6 @@ def _episode_record(episode):
     }
 
 
-def _ollama_embeddings(texts):
-    request = Request(
-        settings.OLLAMA_EMBEDDING_URL,
-        data=json.dumps({
-            "model": settings.OLLAMA_EMBEDDING_MODEL,
-            "input": texts,
-        }).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-
-    try:
-        with urlopen(request, timeout=120) as response:
-            payload = json.loads(response.read().decode("utf-8"))
-    except HTTPError as error:
-        detail = error.read().decode("utf-8", errors="replace")
-        raise CommandError(
-            "Ollama returned HTTP %s: %s" % (error.code, detail)
-        )
-    except URLError as error:
-        raise CommandError("Unable to reach Ollama: %s" % error.reason)
-    except json.JSONDecodeError as error:
-        raise CommandError("Ollama returned invalid JSON: %s" % error)
-
-    if not isinstance(payload, dict):
-        raise CommandError("Ollama returned an invalid embeddings response")
-    embeddings = payload.get("embeddings")
-    if (
-        not isinstance(embeddings, list)
-        or len(embeddings) != len(texts)
-        or any(not isinstance(embedding, list) for embedding in embeddings)
-    ):
-        raise CommandError("Ollama returned an invalid embeddings response")
-    return embeddings
-
-
 def _batches(items, batch_size):
     batch = []
     for item in items:
@@ -127,24 +93,14 @@ def _batches(items, batch_size):
         yield batch
 
 
-def _create_chroma_client(path):
-    try:
-        import chromadb
-    except ImportError as error:
-        raise CommandError(
-            "ChromaDB is not installed. Install project requirements first."
-        ) from error
-    return chromadb.PersistentClient(path=path)
-
-
 class Command(BaseCommand):
     help = "Create or update a persistent Chroma index for movies and episodes."
 
     def add_arguments(self, parser):
         parser.add_argument(
             "--collection",
-            default="media_catalog",
-            help="Chroma collection name (default: media_catalog).",
+            default=settings.CHROMA_COLLECTION,
+            help="Chroma collection name (default: %(default)s).",
         )
         parser.add_argument(
             "--batch-size",
@@ -163,12 +119,20 @@ class Command(BaseCommand):
         if batch_size < 1:
             raise CommandError("--batch-size must be at least 1")
 
-        client = _create_chroma_client(settings.CHROMA_PERSIST_DIRECTORY)
+        self.stdout.write(
+            "Opening collection '%s' in %s."
+            % (options["collection"], settings.CHROMA_PERSIST_DIRECTORY)
+        )
+        try:
+            client = create_chroma_client(settings.CHROMA_PERSIST_DIRECTORY)
+        except SemanticSearchError as error:
+            raise CommandError(str(error)) from error
         collection = client.get_or_create_collection(
             name=options["collection"],
             metadata={"hnsw:space": "cosine"},
         )
         if options["reset"]:
+            self.stdout.write("Clearing existing movie and episode records.")
             collection.delete(where={"media_type": "movie"})
             collection.delete(where={"media_type": "episode"})
 
@@ -184,10 +148,20 @@ class Command(BaseCommand):
         )
 
         indexed_count = 0
+        batch_number = 0
         for batch in _batches(chain(records, episode_records), batch_size):
-            embeddings = _ollama_embeddings(
-                [record["document"] for record in batch]
+            batch_number += 1
+            batch_end = indexed_count + len(batch)
+            self.stdout.write(
+                "Embedding and indexing batch %s (%s-%s records)."
+                % (batch_number, indexed_count + 1, batch_end)
             )
+            try:
+                embeddings = ollama_embeddings(
+                    [record["document"] for record in batch]
+                )
+            except SemanticSearchError as error:
+                raise CommandError(str(error)) from error
             collection.upsert(
                 ids=[record["id"] for record in batch],
                 documents=[record["document"] for record in batch],
@@ -195,6 +169,7 @@ class Command(BaseCommand):
                 embeddings=embeddings,
             )
             indexed_count += len(batch)
+            self.stdout.write("Indexed %s records so far." % indexed_count)
 
         self.stdout.write(
             self.style.SUCCESS(

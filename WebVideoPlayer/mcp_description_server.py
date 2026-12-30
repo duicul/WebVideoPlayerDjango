@@ -29,7 +29,7 @@ def _html_to_text(html):
 def _request_internal_json(url, params):
     token = os.environ.get("INTERNAL_SERVICE_TOKEN")
     if not token or not url:
-        raise RuntimeError("Internal description service is not configured")
+        raise RuntimeError("Internal media service is not configured")
 
     query = urlencode(params)
     request = Request(
@@ -131,6 +131,23 @@ def search_descriptions(contains: str) -> list:
     return payload
 
 
+def semantic_search(query: str, limit: int = 5) -> list:
+    if not query or not query.strip():
+        raise ValueError("query is required")
+    if not 1 <= limit <= 10:
+        raise ValueError("limit must be between 1 and 10")
+
+    payload = _request_internal_json(
+        os.environ.get("INTERNAL_SEMANTIC_SEARCH_URL"),
+        {"query": query.strip(), "limit": limit},
+    )
+    if isinstance(payload, dict) and payload.get("error"):
+        raise RuntimeError("Semantic search failed: %s" % payload["error"])
+    if not isinstance(payload, list):
+        raise RuntimeError("Semantic search endpoint returned invalid JSON")
+    return payload
+
+
 mcp.tool(
     name="get_media_description",
     description="Get the stored description for a movie or episode.",
@@ -148,6 +165,14 @@ mcp.tool(
         "50 results ordered by match percentage."
     ),
 )(search_descriptions)
+
+mcp.tool(
+    name="semantic_search",
+    description=(
+        "Find movies and episodes by semantic meaning, including plot, "
+        "themes, mood, setting, and related concepts."
+    ),
+)(semantic_search)
 
 
 if __name__ == "__main__":

@@ -13,11 +13,13 @@ INTERNAL_HTTP_PORT=8001
 INTERNAL_DESCRIPTION_URL=http://127.0.0.1:8001/utils/description
 INTERNAL_LIST_ITEMS_URL=http://127.0.0.1:8001/utils/list_items
 INTERNAL_SEARCH_DESCRIPTIONS_URL=http://127.0.0.1:8001/utils/search_descriptions
+INTERNAL_SEMANTIC_SEARCH_URL=http://127.0.0.1:8001/utils/semantic_search
 OLLAMA_URL=http://127.0.0.1:11434/api/chat
 OLLAMA_MODEL=qwen2.5:0.5b
 OLLAMA_EMBEDDING_URL=http://127.0.0.1:11434/api/embed
 OLLAMA_EMBEDDING_MODEL=nomic-embed-text
 CHROMA_PERSIST_DIRECTORY=<optional-index-directory>
+CHROMA_COLLECTION=media_catalog
 MCP_TOOL_CALL_LIMIT=3
 OLLAMA_MODEL_ROUNDS=10
 ```
@@ -68,15 +70,25 @@ Ollama must be running at `OLLAMA_EMBEDDING_URL` while the command runs. The
 embedding URL and model can be overridden with the environment variables above.
 The command processes the catalog in batches of 32; use `--batch-size` to
 change that, or `--collection` to select a different Chroma collection.
+If you select a non-default collection, set `CHROMA_COLLECTION` to the same
+name for chat retrieval.
 
 Run `python manage.py index_media` again to upsert current records. Use
 `--reset` for a full rebuild; without it, records removed from SQLite remain
 in the index. The `--reset` option clears indexed movies and episodes in the
 selected collection before rebuilding.
 
-This is currently the indexing part of the RAG prototype. Chat retrieval from
-Chroma has not yet been connected to the chatbot; chat continues to use its
-existing media search tools.
+For plot-, theme-, mood-, or setting-based requests, chat uses the
+`semantic_search` MCP tool. It calls Django's internal semantic-search endpoint,
+which embeds the query with the configured Ollama embedding model, searches the
+Chroma collection, and resolves matches to current SQLite media records. The
+endpoint is protected by the internal service token. Exact title lookups still
+use the existing list/search tools.
+
+The index must exist before semantic search can run. When it is missing or
+empty, the endpoint reports that `index_media --reset` must be run. Rebuild the
+index after removing catalog items; changed or added records can be upserted by
+running `python manage.py index_media` again.
 
 The description and list-items endpoints accept the internal token only in the
 `X-Internal-Service-Token` header. The MCP server does not receive or forward

@@ -27,6 +27,7 @@ from utils.FileUploadHandling import handle_uploaded_file
 from utils.LoginForm import LoginForm
 from utils.models import User_db, Movie_db, Category_db, Show_db, Season_db, \
     Episode_db
+from utils.semantic_search import SemanticSearchError, search_media_index
 from utils.path_walker import parse_media_dir, clean_db_tables,generateJsonTree_media_dir,parse_sub_dir
 import video_player
 from video_player.views import index
@@ -317,6 +318,116 @@ def search_descriptions(request):
         json.dumps(results[:50]),
         content_type="application/json",
     )
+
+
+def semantic_search(request):
+    logger.info("utils.semantic_search")
+    if not _is_internal_service_request(request):
+        try:
+            request.session["username"]
+        except KeyError:
+            raise PermissionDenied()
+
+    if request.method != "GET":
+        return HttpResponse(
+            json.dumps({"error": "GET request required"}),
+            content_type="application/json",
+            status=405,
+        )
+
+    query = (request.GET.get("query") or request.GET.get("q") or "").strip()
+    if not query:
+        return HttpResponse(
+            json.dumps({"error": "A search query is required"}),
+            content_type="application/json",
+            status=400,
+        )
+
+    try:
+        limit = int(request.GET.get("limit", "5"))
+    except ValueError:
+        return HttpResponse(
+            json.dumps({"error": "limit must be an integer"}),
+            content_type="application/json",
+            status=400,
+        )
+    if not 1 <= limit <= 10:
+        return HttpResponse(
+            json.dumps({"error": "limit must be between 1 and 10"}),
+            content_type="application/json",
+            status=400,
+        )
+
+    try:
+        matches = search_media_index(query, limit)
+    except SemanticSearchError as error:
+        logger.error("Semantic search unavailable: %s", error)
+        return HttpResponse(
+            json.dumps({"error": str(error)}),
+            content_type="application/json",
+            status=503,
+        )
+
+    results = []
+    for match in matches:
+        uuid = match["uuid"]
+        distance = match["distance"]
+        if match["media_type"] == "movie":
+            try:
+                movie = Movie_db.objects.select_related("category").get(
+                    unique_id=uuid
+                )
+            except Movie_db.DoesNotExist:
+                continue
+            title = _description_plain_text(
+                movie.movie_title or movie.name
+            )
+            description_text = _description_plain_text(movie.descr)
+            player_url = "/video_player/?play=%s&type=movie" % movie.unique_id
+            results.append({
+                "title": title,
+                "category": movie.category.category_name,
+                "media_type": "movie",
+                "media_type_label": "Movie",
+                "poster_url": movie.img_url,
+                "description": description_text,
+                "url": movie.movie_url or player_url,
+                "player_url": player_url,
+                "type": "movie",
+                "similarity": round(1.0 - distance, 4),
+            })
+        else:
+            try:
+                episode = Episode_db.objects.select_related(
+                    "season__show__category"
+                ).get(unique_id=uuid)
+            except Episode_db.DoesNotExist:
+                continue
+            show = episode.season.show
+            title = _description_plain_text(
+                episode.movie_title or episode.name
+            )
+            description_text = _description_plain_text(episode.descr)
+            player_url = (
+                "/video_player/?play=%s&type=episode" % episode.unique_id
+            )
+            results.append({
+                "title": title,
+                "category": show.category.category_name,
+                "media_type": "tv",
+                "media_type_label": "TV show",
+                "poster_url": episode.season.img_url or show.img_url,
+                "show_name": show.name,
+                "season_name": episode.season.name,
+                "episode_name": episode.name,
+                "description": description_text,
+                "url": episode.movie_url or player_url,
+                "player_url": player_url,
+                "type": "episode",
+                "similarity": round(1.0 - distance, 4),
+            })
+
+    return HttpResponse(json.dumps(results), content_type="application/json")
 
 
 def list_items(request):

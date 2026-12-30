@@ -8,11 +8,11 @@ from django.test import SimpleTestCase
 
 class IndexMediaCommandTests(SimpleTestCase):
     @patch(
-        "utils.management.commands.index_media._ollama_embeddings",
+        "utils.management.commands.index_media.ollama_embeddings",
         return_value=[[0.1, 0.2], [0.3, 0.4]],
     )
     @patch(
-        "utils.management.commands.index_media._create_chroma_client"
+        "utils.management.commands.index_media.create_chroma_client"
     )
     def test_indexes_movie_and_episode_metadata(
         self,
@@ -83,3 +83,8 @@ class IndexMediaCommandTests(SimpleTestCase):
             [metadata["media_type"] for metadata in indexed["metadatas"]],
             ["movie", "episode"],
         )
+        self.assertIn(
+            "Embedding and indexing batch 1 (1-2 records).",
+            output.getvalue(),
+        )
+        self.assertIn("Indexed 2 records so far.", output.getvalue())

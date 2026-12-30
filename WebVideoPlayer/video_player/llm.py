@@ -110,6 +110,9 @@ async def generate_chat_response(prompt, media_uuid=None, media_type=None):
     server_env["INTERNAL_SEARCH_DESCRIPTIONS_URL"] = (
         settings.INTERNAL_SEARCH_DESCRIPTIONS_URL
     )
+    server_env["INTERNAL_SEMANTIC_SEARCH_URL"] = (
+        settings.INTERNAL_SEMANTIC_SEARCH_URL
+    )
     server_params = StdioServerParameters(
         command=settings.MCP_PYTHON_EXECUTABLE,
         args=[str(server_path)],
@@ -120,18 +123,20 @@ async def generate_chat_response(prompt, media_uuid=None, media_type=None):
         "You are a concise assistant for the Web Video Player. "
         "Use get_media_description when the user asks about the current media "
         "and its description. "
-        "Use search_descriptions when the user asks to find or recommend a "
+        "Use semantic_search when the user asks to find or recommend a "
         "movie or episode by plot, premise, theme, character, setting, mood, "
         "scene, or another description, even when they do not know the title. "
-        "For this tool, turn the user's request into a focused search string "
+        "For semantic_search, turn the user's request into a focused search "
+        "string "
         "with multiple meaningful words. Use context to add likely synonyms "
         "and related concepts, not only exact words from the request. For "
         "example, a request about a lonely robot on Mars can search for "
-        "'lonely robot Mars space exploration'. If the first search is not "
-        "useful, retry with alternate synonyms or more specific context. "
+        "'lonely robot Mars space exploration'. If semantic results are not "
+        "useful, try search_descriptions with concise literal terms. "
         "Use list_media_items for title lookup or browsing movies, shows, or "
         "seasons. Its contains argument searches titles, while "
-        "search_descriptions searches movie and episode descriptions. "
+        "search_descriptions searches movie and episode descriptions by "
+        "literal terms. "
         "If the user does not specify a media type for list_media_items, call "
         "it without the type argument to search everywhere. "
         "For list_media_items, type must be exactly 'movie', 'show', or "
@@ -186,6 +191,7 @@ async def generate_chat_response(prompt, media_uuid=None, media_type=None):
                                 "get_media_description",
                                 "list_media_items",
                                 "search_descriptions",
+                                "semantic_search",
                             ):
                                 raise LLMError("Ollama requested an unknown tool")
 
