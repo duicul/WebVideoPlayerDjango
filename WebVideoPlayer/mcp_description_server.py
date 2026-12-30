@@ -26,7 +26,7 @@ def _html_to_text(html):
     return " ".join(part.strip() for part in parser.parts if part.strip())
 
 
-def _request_internal_json(url, params):
+def _request_internal_json(url, params, timeout=10):
     token = os.environ.get("INTERNAL_SERVICE_TOKEN")
     if not token or not url:
         raise RuntimeError("Internal media service is not configured")
@@ -40,7 +40,7 @@ def _request_internal_json(url, params):
         },
     )
 
-    with urlopen(request, timeout=10) as response:
+    with urlopen(request, timeout=timeout) as response:
         return json.loads(response.read().decode("utf-8"))
 
 
@@ -140,6 +140,7 @@ def semantic_search(query: str, limit: int = 5) -> list:
     payload = _request_internal_json(
         os.environ.get("INTERNAL_SEMANTIC_SEARCH_URL"),
         {"query": query.strip(), "limit": limit},
+        timeout=150,
     )
     if isinstance(payload, dict) and payload.get("error"):
         raise RuntimeError("Semantic search failed: %s" % payload["error"])

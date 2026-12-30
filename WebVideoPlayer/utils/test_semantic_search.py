@@ -230,6 +230,7 @@ class SemanticSearchMCPToolTests(SimpleTestCase):
         self.assertEqual(results, [{"title": "Orbit", "type": "movie"}])
         self.assertIn("query=pilot+on+alien+moon", request.full_url)
         self.assertIn("limit=3", request.full_url)
+        self.assertEqual(urlopen.call_args.kwargs["timeout"], 150)
         self.assertEqual(
             headers.get("X-internal-service-token"),
             "internal-test-token",
