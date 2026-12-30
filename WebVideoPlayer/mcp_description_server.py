@@ -153,13 +153,13 @@ mcp.tool(
     description="Get the stored description for a movie or episode.",
 )(get_media_description)
 
-mcp.tool(
-    name="list_media_items",
-    description=(
-        "Browse movies, shows, or seasons by title, category, or hierarchy. "
-        "Use semantic_search for free-text media characteristics."
-    ),
-)(list_media_items)
+#mcp.tool(
+#    name="list_media_items",
+#    description=(
+#        "Browse movies, shows, or seasons by title, category, or hierarchy. "
+#        "Use semantic_search for free-text media characteristics."
+#    ),
+#)(list_media_items)
 
 mcp.tool(
     name="search_descriptions",
