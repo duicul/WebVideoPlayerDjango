@@ -123,6 +123,51 @@ class SearchResultsViewTests(TestCase):
         self.assertNotIn("Cookie", headers)
 
 
+class SemanticSearchPageTests(TestCase):
+    def test_semantic_search_redirects_anonymous_users(self):
+        response = self.client.get(reverse("semantic_search_page"))
+
+        self.assertRedirects(
+            response,
+            "/entry_point",
+            fetch_redirect_response=False,
+        )
+
+    @patch("video_player.views.urlopen")
+    def test_semantic_search_renders_results_from_internal_endpoint(self, urlopen):
+        session = self.client.session
+        session["username"] = "alice"
+        session.save()
+        response_data = MagicMock()
+        response_data.read.return_value = json.dumps([
+            {
+                "title": "Example",
+                "category": "Drama",
+                "media_type": "movie",
+                "media_type_label": "Movie",
+                "description": "An example description.",
+                "player_url": "/video_player/?play=example&type=movie",
+                "similarity": 0.9,
+            }
+        ]).encode("utf-8")
+        response_data.__enter__.return_value = response_data
+        urlopen.return_value = response_data
+
+        response = self.client.get(
+            reverse("semantic_search_page") + "?query=space%20mystery",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "semantic_search.html")
+        self.assertContains(response, 'type="text"')
+        self.assertContains(response, "Example")
+        request = urlopen.call_args.args[0]
+        headers = dict(request.header_items())
+        self.assertIn("query=space+mystery", request.full_url)
+        self.assertIn("X-internal-service-token", headers)
+        self.assertNotIn("Cookie", headers)
+
+
 @override_settings(MCP_TOOL_CALL_LIMIT=2)
 class MCPToolCallLimitTests(SimpleTestCase):
     def test_tool_call_count_is_limited(self):

@@ -159,6 +159,10 @@ load_modal();load_modal_scan_dir();
     </form>
 
     <div class="navbar-action">
+        <a href="{% url 'semantic_search_page' %}">Semantic Search</a>
+    </div>
+
+    <div class="navbar-action">
     <a href="{% url 'chat' %}{% if uuid and type == "movie" %}?uuid={{ uuid|urlencode }}&amp;type=movie{% elif uuid and type == "episode" %}?uuid={{ uuid|urlencode }}&amp;type=episode{% endif %}">
     <svg width="1em" height="1em" viewBox="0 0 16 16" class="bi bi-chat-dots" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
     <path d="M2.678 11.894a1 1 0 0 1 .287.801 10.97 10.97 0 0 1-.398 2c1.395-.323 2.247-.697 2.634-.893a1 1 0 0 1 .71-.074 8.06 8.06 0 0 0 2.298.33c3.908 0 7.09-2.634 7.09-5.88S11.679 2 7.771 2c-3.908 0-7.09 2.634-7.09 5.88a5.8 5.8 0 0 0 1.997 4.014zm.007-1.85a.5.5 0 0 1-.465.017A4.8 4.8 0 0 1 1.68 7.88c0-2.676 2.73-4.88 6.09-4.88 3.36 0 6.09 2.204 6.09 4.88 0 2.676-2.73 4.88-6.09 4.88a7.06 7.06 0 0 1-2.023-.29.5.5 0 0 1-.245-.048c-.322-.16-.796-.379-1.429-.571.181-.558.32-1.076.395-1.555a.5.5 0 0 1 .444-.456l.12-.006.035-.002z"/>

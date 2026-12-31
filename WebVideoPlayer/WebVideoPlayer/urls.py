@@ -34,6 +34,11 @@ urlpatterns = [
     path('entry_point', video_player.views.index,name="entry_point"),
     path('chat', video_player.views.chat,name="chat"),
     path('search', video_player.views.search_results,name="search_results"),
+    path(
+        'semantic-search',
+        video_player.views.semantic_search_page,
+        name="semantic_search_page",
+    ),
     path('upload_file', utils.views.upload_file,name="upload_file"),
     path('file_upload_form', utils.views.file_upload_form,name="file_upload_form"),
     path('file_upload_split', utils.views.file_upload_split,name="file_upload_split"),

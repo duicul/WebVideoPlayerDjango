@@ -320,6 +320,51 @@ def search_results(request):
     )
 
 
+def semantic_search_page(request):
+    username = request.session.get("username")
+    if username is None:
+        return HttpResponseRedirect("/entry_point")
+
+    query = request.GET.get("query", "").strip()
+    results = []
+    error = None
+    if query:
+        search_url = (
+            settings.INTERNAL_SEMANTIC_SEARCH_URL
+            + "?"
+            + urlencode({"query": query})
+        )
+        internal_request = Request(
+            search_url,
+            headers={
+                "Accept": "application/json",
+                "X-Internal-Service-Token": settings.INTERNAL_SERVICE_TOKEN,
+            },
+        )
+        try:
+            with urlopen(internal_request, timeout=10) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+            if not isinstance(payload, list):
+                raise ValueError("Semantic search returned invalid JSON")
+            results = payload
+        except (HTTPError, URLError, json.JSONDecodeError, ValueError):
+            logger.exception("Semantic search failed")
+            error = "The semantic search could not be completed."
+
+    status = 502 if error else 200
+    return render(
+        request,
+        "semantic_search.html",
+        {
+            "username": username,
+            "query": query,
+            "results": results,
+            "error": error,
+        },
+        status=status,
+    )
+
+
 def bday(request):
     return HttpResponse("Happy B-Day !!")
 
