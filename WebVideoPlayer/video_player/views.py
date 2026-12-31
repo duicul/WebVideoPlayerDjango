@@ -342,7 +342,7 @@ def semantic_search_page(request):
             },
         )
         try:
-            with urlopen(internal_request, timeout=10) as response:
+            with urlopen(internal_request, timeout=100) as response:
                 payload = json.loads(response.read().decode("utf-8"))
             if not isinstance(payload, list):
                 raise ValueError("Semantic search returned invalid JSON")
